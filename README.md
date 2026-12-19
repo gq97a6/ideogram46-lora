@@ -8,6 +8,7 @@ Uses the official Hugging Face `diffusers` DreamBooth LoRA trainer (`train_dream
 
 - **OS:** Linux (tested on Arch Linux) with mainline `amdgpu`/`kfd` kernel driver (`/dev/kfd` and `/dev/dri` accessible to your user via `video`/`render` groups)
 - **GPU:** 24 GB AMD ROCm-supported GPU (tested on RX 7900 XTX / RDNA 3)
+- **RAM & disk:** ≥32 GB system RAM (for CPU offloading during caching/inference) and ~40 GB free disk space for the cached model weights
 - **Host tools:** `git`, `curl`, `bash` (no host `rocm-*` packages or specific system Python needed — `setup.sh` installs a self-contained Python 3.12 via `uv` and official PyTorch ROCm 7.1 wheels)
 - **Hugging Face access:** Accepted license + `HF_TOKEN` for gated [`ideogram-ai/Ideogram-4.6-dev`](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev)
 
@@ -25,7 +26,11 @@ cp .env.example .env
 ./train.sh
 ```
 
-Checkpoints save every 250 steps to `output/ideogram46-sks-dog/`.
+Checkpoints save every 250 steps to `output/ideogram46-sks-dog/`. To view the loss curve in TensorBoard:
+
+```bash
+.venv/bin/tensorboard --logdir ./output/ideogram46-sks-dog/logs
+```
 
 ## Generate with your trained LoRA
 
