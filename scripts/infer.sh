@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="${DIR}/.venv/bin:${PATH}"
 
 export ROCR_VISIBLE_DEVICES="${ROCR_VISIBLE_DEVICES:-0}"
@@ -20,4 +20,4 @@ if [ -d "${DIR}/local_model" ]; then
     DEFAULT_MODEL="${DIR}/local_model"
 fi
 
-exec python "${DIR}/infer_lora.py" --model "${MODEL_NAME:-${DEFAULT_MODEL}}" "$@"
+exec python "${DIR}/scripts/infer_lora.py" --model "${MODEL_NAME:-${DEFAULT_MODEL}}" "$@"

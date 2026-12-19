@@ -33,12 +33,12 @@
   "bucket_params": "lora,strength",
   "bucket_mode": "copy",
   "bucket_grid": true,
-  "matrix_workflow": "",
+  "matrix_workflow": "./comfy-workflows/ideogram46-api.json",
   "matrix_comfy_url": "http://127.0.0.1:8188",
-  "matrix_loras": "",
+  "matrix_loras": "sks-dog-250.safetensors,sks-dog-500.safetensors",
   "matrix_strengths": "0.7,1.0,1.3",
-  "matrix_seeds": "42",
+  "matrix_seeds": "741928365,209384716,883412059",
   "matrix_prompts": "",
-  "matrix_prompts_file": "",
+  "matrix_prompts_file": "./examples/prompts.txt",
   "matrix_dry_run": false
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="${DIR}/.venv/bin:${PATH}"
 
 # Pin discrete AMD GPU (index 0) and avoid ROCm 7.1 KFD page faults from expandable_segments

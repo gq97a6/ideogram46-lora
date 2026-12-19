@@ -1,0 +1,4 @@
+# Default matrix test prompts (one per line; lines starting with # are ignored)
+{"high_level_description":"A photo of sks_dog sitting on a sunny sandy beach wearing sunglasses"}
+{"high_level_description":"A close-up portrait of sks_dog in a cozy sunlit living room, shallow depth of field"}
+{"high_level_description":"A photo of sks_dog running through green grass in a park at golden hour"}

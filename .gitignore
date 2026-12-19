@@ -6,6 +6,7 @@ local_model/
 output/
 __pycache__/
 *.pyc
+tmp*.sh
 *.png
 *.jpg
 !examples/**/*.jpeg

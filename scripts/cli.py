@@ -33,7 +33,8 @@ AMBER_THEME = Theme(
     dark=True,
 )
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "scripts"
 CONFIG_PATH = ROOT / "config.json"
 EXAMPLE_CONFIG_PATH = ROOT / "config.example.json"
 
@@ -72,13 +73,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "bucket_params": "lora,strength",
     "bucket_mode": "copy",
     "bucket_grid": True,
-    "matrix_workflow": "",
+    "matrix_workflow": "./comfy-workflows/ideogram46-api.json",
     "matrix_comfy_url": "http://127.0.0.1:8188",
-    "matrix_loras": "",
+    "matrix_loras": "sks-dog-250.safetensors,sks-dog-500.safetensors",
     "matrix_strengths": "0.7,1.0,1.3",
-    "matrix_seeds": "42",
+    "matrix_seeds": "741928365,209384716,883412059",
     "matrix_prompts": "",
-    "matrix_prompts_file": "",
+    "matrix_prompts_file": "./examples/prompts.txt",
     "matrix_dry_run": False,
 }
 
@@ -357,12 +358,12 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
         }
         if cfg.get("model_name"):
             env["MODEL_NAME"] = str(cfg["model_name"])
-        return [str(ROOT / "train.sh")], env
+        return [str(SCRIPTS / "train.sh")], env
 
     if section_id == "caption":
         cmd = [
             sys.executable,
-            str(ROOT / "auto_caption.py"),
+            str(SCRIPTS / "auto_caption.py"),
             str(cfg["dataset_dir"]),
             "--url",
             str(cfg["vlm_url"]),
@@ -382,7 +383,7 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
         return cmd, None
 
     if section_id == "metadata":
-        cmd = [sys.executable, str(ROOT / "make_metadata.py"), str(cfg["dataset_dir"])]
+        cmd = [sys.executable, str(SCRIPTS / "make_metadata.py"), str(cfg["dataset_dir"])]
         if cfg.get("instance_prompt"):
             cmd += ["--default-caption", str(cfg["instance_prompt"])]
         return cmd, None
@@ -391,7 +392,7 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
         if not str(cfg.get("comfy_loras_dir", "")).strip():
             return None
         return [
-            str(ROOT / "export_to_comfy.sh"),
+            str(SCRIPTS / "export_to_comfy.sh"),
             str(cfg["output_dir"]),
             str(cfg["comfy_loras_dir"]),
             str(cfg["export_prefix"]),
@@ -402,7 +403,7 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
             return None
         cmd = [
             sys.executable,
-            str(ROOT / "bucket_comfy_images.py"),
+            str(SCRIPTS / "bucket_comfy_images.py"),
             str(cfg["bucket_images_dir"]),
             "--params",
             str(cfg["bucket_params"]),
@@ -420,7 +421,7 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
             return None
         cmd = [
             sys.executable,
-            str(ROOT / "comfy_matrix.py"),
+            str(SCRIPTS / "comfy_matrix.py"),
             str(cfg["matrix_workflow"]),
             "--url",
             str(cfg["matrix_comfy_url"]),
@@ -441,7 +442,7 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
 
     if section_id == "infer":
         cmd = [
-            str(ROOT / "infer.sh"),
+            str(SCRIPTS / "infer.sh"),
             "--lora",
             str(cfg["infer_lora"]),
             "--prompt",
