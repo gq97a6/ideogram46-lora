@@ -55,6 +55,17 @@ LR=1e-4 \
 
 Your dataset folder should follow the Hugging Face `imagefolder` layout: images plus a `metadata.jsonl` with `{"file_name": "...", "text": "..."}` per row (see `examples/sks-dog/metadata.jsonl`).
 
+## Tuning & Trade-offs (24 GB VRAM)
+
+Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 24 GB VRAM allocator stalls:
+
+| Setting | Default | Impact on Speed / VRAM | When to Change |
+| :--- | :--- | :--- | :--- |
+| `RESOLUTION` | `512` | Higher resolution increases activation VRAM quadratically and slows each step. | Keep `512` for fast subject LoRAs (you can still generate at `768`/`1024`). Raise to `768` only if fine details/text are too small at 512px. |
+| `LORA_LAYERS` | `to_q,to_k,to_v,to_out.0` | Attention-only layers keep trainable params and backward memory low. Adding MLP (`w1,w2,w3`) + `adaln_modulation` roughly doubles LoRA memory and slows training (`~2–3×` slower near 24 GB). | **Attention-only** is enough for subjects, characters, objects, and light styles. Add `w1,w2,w3` (or `w1,w2,w3,adaln_modulation`) if doing a heavy whole-image style overhaul or if samples still miss texture/style detail after raising `RANK`. |
+| `MAX_SEQUENCE_LENGTH` | `256` | Controls text-token padding length. `2048` wastes attention compute and VRAM on short captions (`~6 s/it` vs `<2 s/it`). | Increase to `512`–`2048` if your captions are long multi-paragraph JSON schemas or if training image-to-image with reference tokens. |
+| `RANK` | `16` | Higher rank = more capacity, slightly more VRAM and larger `.safetensors` output. | `8`–`16` for single subjects/concepts; `32`–`64` for complex styles or multi-concept datasets. |
+
 ## What's Inside
 
 - `setup.sh` — Creates `.venv` (standalone Python 3.12 + PyTorch ROCm 7.1), clones `diffusers`, applies `patches/diffusers_offload_cache.patch`, and verifies GPU detection.
