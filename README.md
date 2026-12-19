@@ -79,6 +79,8 @@ If you have `.txt` caption files next to your images, generate `metadata.jsonl` 
 ./make_metadata.py /path/to/your_dataset --prefix "sks_subject, " --strict
 ```
 
+`make_metadata.py` automatically moves the `.txt` files into `.txt_backup/` inside the dataset folder (otherwise Hugging Face `datasets` misdetects folders containing `.txt` files as text-only instead of `imagefolder`).
+
 ## Tuning & Trade-offs (24 GB VRAM)
 
 Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 24 GB VRAM allocator stalls:

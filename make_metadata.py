@@ -37,6 +37,11 @@ def main() -> int:
         action="store_true",
         help="Fail with non-zero exit if any image is missing a matching .txt file",
     )
+    parser.add_argument(
+        "--keep-txt",
+        action="store_true",
+        help="Keep .txt files in place (note: HF datasets may misdetect folders containing .txt files as text-only)",
+    )
     args = parser.parse_args()
 
     dataset_dir: Path = args.dataset_dir.expanduser().resolve()
@@ -75,7 +80,20 @@ def main() -> int:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-    print(f"Wrote {out_path} ({len(rows)} images, {len(rows) - len(missing)} with .txt, {len(missing)} missing .txt)")
+    moved = 0
+    if not args.keep_txt:
+        txt_files = [p for p in dataset_dir.iterdir() if p.is_file() and p.suffix.lower() == ".txt"]
+        if txt_files:
+            backup_dir = dataset_dir / ".txt_backup"
+            backup_dir.mkdir(exist_ok=True)
+            for txt in txt_files:
+                txt.rename(backup_dir / txt.name)
+                moved += 1
+
+    msg = f"Wrote {out_path} ({len(rows)} images, {len(rows) - len(missing)} with .txt, {len(missing)} missing .txt)"
+    if moved:
+        msg += f" — moved {moved} .txt file(s) to .txt_backup/ so HF datasets loads as imagefolder"
+    print(msg)
     return 0
 
 
