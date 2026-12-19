@@ -27,19 +27,10 @@ from pathlib import Path
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
-DEFAULT_JSON_PROMPT = (
-    "Describe this image accurately and objectively as a single compact JSON object matching "
-    "Ideogram 4.6's caption schema with these keys: "
-    '{"high_level_description": "", "style_description": "", '
-    '"compositional_deconstruction": {"background": "", "elements": [{"type": "obj", "desc": ""}]}}. '
-    "Explicitly describe the subject, pose, framing, camera angle, lighting, and background color/details. "
-    "Keep it concise (under 150 words total). Output ONLY valid JSON, no markdown or commentary."
-)
-
-DEFAULT_TEXT_PROMPT = (
+DEFAULT_PROMPT = (
     "Describe this image accurately, objectively, and concisely in 2-3 sentences. "
     "Explicitly mention the subject, pose, framing, camera angle, lighting, and background. "
-    "Output ONLY the caption text, no preamble or commentary."
+    "Output ONLY the caption text, no preamble, markdown, or commentary."
 )
 
 
