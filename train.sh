@@ -22,6 +22,7 @@ if [ -d "${DIR}/local_model" ]; then
 fi
 
 MODEL_NAME="${MODEL_NAME:-${DEFAULT_MODEL}}"
+TRAINING_ADAPTER="${TRAINING_ADAPTER-ostris/ideogram_4_training_adapter/ideogram46_training_adapter_v1.safetensors}"
 DATA_DIR="${DATA_DIR:-${DIR}/examples/sks-dog}"
 OUTPUT_DIR="${OUTPUT_DIR:-${DIR}/output/ideogram46-sks-dog}"
 INSTANCE_PROMPT="${INSTANCE_PROMPT:-a photo of sks_dog}"
@@ -33,12 +34,18 @@ RANK="${RANK:-16}"
 LR="${LR:-1e-4}"
 LORA_LAYERS="${LORA_LAYERS:-to_q,to_k,to_v,to_out.0}"
 
+ADAPTER_FLAGS=()
+if [ -n "${TRAINING_ADAPTER}" ]; then
+    ADAPTER_FLAGS=(--training_adapter_path="${TRAINING_ADAPTER}")
+fi
+
 exec accelerate launch \
   --num_processes=1 \
   --num_machines=1 \
   --mixed_precision=bf16 \
   "${DIR}/diffusers/examples/dreambooth/train_dreambooth_lora_ideogram4_6.py" \
   --pretrained_model_name_or_path="${MODEL_NAME}" \
+  ${ADAPTER_FLAGS[@]+"${ADAPTER_FLAGS[@]}"} \
   --dataset_name="${DATA_DIR}" \
   --caption_column=text \
   --instance_prompt="${INSTANCE_PROMPT}" \
