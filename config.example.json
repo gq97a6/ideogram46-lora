@@ -32,5 +32,13 @@
   "bucket_output_dir": "",
   "bucket_params": "lora,strength",
   "bucket_mode": "copy",
-  "bucket_grid": true
+  "bucket_grid": true,
+  "matrix_workflow": "",
+  "matrix_comfy_url": "http://127.0.0.1:8188",
+  "matrix_loras": "",
+  "matrix_strengths": "0.7,1.0,1.3",
+  "matrix_seeds": "42",
+  "matrix_prompts": "",
+  "matrix_prompts_file": "",
+  "matrix_dry_run": false
 }

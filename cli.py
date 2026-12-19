@@ -72,6 +72,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "bucket_params": "lora,strength",
     "bucket_mode": "copy",
     "bucket_grid": True,
+    "matrix_workflow": "",
+    "matrix_comfy_url": "http://127.0.0.1:8188",
+    "matrix_loras": "",
+    "matrix_strengths": "0.7,1.0,1.3",
+    "matrix_seeds": "42",
+    "matrix_prompts": "",
+    "matrix_prompts_file": "",
+    "matrix_dry_run": False,
 }
 
 # key -> (label, type, hint)
@@ -122,6 +130,14 @@ FIELD_META: dict[str, tuple[str, str, str]] = {
     ),
     "bucket_mode": ("File mode", "str", "'copy' (safe default), 'move', or 'symlink'"),
     "bucket_grid": ("Generate X/Y grid", "bool", "Also save labeled grid.png when exactly 2 params are given"),
+    "matrix_workflow": ("Workflow API JSON", "str", "Exported from ComfyUI via File -> Export (API)"),
+    "matrix_comfy_url": ("ComfyUI URL", "str", "ComfyUI server URL (default: http://127.0.0.1:8188)"),
+    "matrix_loras": ("LoRAs (comma)", "str", "Comma-separated LoRA filenames in ComfyUI (empty = keep workflow)"),
+    "matrix_strengths": ("Strengths (comma)", "str", "Comma-separated strengths, e.g. 0.7,1.0,1.3,1.5"),
+    "matrix_seeds": ("Seeds (comma)", "str", "Comma-separated seeds, e.g. 42,100,999"),
+    "matrix_prompts": ("Prompts ('|' sep)", "str", "Prompts separated by '|' (empty = keep workflow prompt)"),
+    "matrix_prompts_file": ("Prompts file", "str", "Optional .txt file with one prompt per line"),
+    "matrix_dry_run": ("Dry run", "bool", "Preview detected nodes and job count without queueing"),
 }
 
 SECTIONS: list[tuple[str, str, str, list[str]]] = [
@@ -177,6 +193,21 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
         "Bucket ComfyUI PNGs",
         "Bucket Images",
         ["bucket_images_dir", "bucket_params", "bucket_output_dir", "bucket_mode", "bucket_grid"],
+    ),
+    (
+        "matrix",
+        "ComfyUI Matrix",
+        "Queue Matrix",
+        [
+            "matrix_workflow",
+            "matrix_comfy_url",
+            "matrix_loras",
+            "matrix_strengths",
+            "matrix_seeds",
+            "matrix_prompts",
+            "matrix_prompts_file",
+            "matrix_dry_run",
+        ],
     ),
     (
         "infer",
@@ -382,6 +413,30 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
             cmd += ["--output-dir", str(cfg["bucket_output_dir"])]
         if cfg.get("bucket_grid"):
             cmd += ["--grid"]
+        return cmd, None
+
+    if section_id == "matrix":
+        if not str(cfg.get("matrix_workflow", "")).strip():
+            return None
+        cmd = [
+            sys.executable,
+            str(ROOT / "comfy_matrix.py"),
+            str(cfg["matrix_workflow"]),
+            "--url",
+            str(cfg["matrix_comfy_url"]),
+        ]
+        if str(cfg.get("matrix_loras", "")).strip():
+            cmd += ["--loras", str(cfg["matrix_loras"])]
+        if str(cfg.get("matrix_strengths", "")).strip():
+            cmd += ["--strengths", str(cfg["matrix_strengths"])]
+        if str(cfg.get("matrix_seeds", "")).strip():
+            cmd += ["--seeds", str(cfg["matrix_seeds"])]
+        if str(cfg.get("matrix_prompts", "")).strip():
+            cmd += ["--prompts", str(cfg["matrix_prompts"])]
+        if str(cfg.get("matrix_prompts_file", "")).strip():
+            cmd += ["--prompts-file", str(cfg["matrix_prompts_file"])]
+        if cfg.get("matrix_dry_run"):
+            cmd += ["--dry-run"]
         return cmd, None
 
     if section_id == "infer":
@@ -713,6 +768,10 @@ class IdeogramApp(App):
         if built is None:
             if self.current_section == "export":
                 self._set_status("Set 'ComfyUI LoRAs dir' before exporting.", error=True)
+            elif self.current_section == "bucket":
+                self._set_status("Set 'ComfyUI PNGs folder' before bucketing.", error=True)
+            elif self.current_section == "matrix":
+                self._set_status("Set 'Workflow API JSON' before queueing matrix.", error=True)
             return
 
         cmd, env_overrides = built

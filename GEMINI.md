@@ -13,6 +13,7 @@ Self-contained, reproducible **Ideogram 4.6 dev** LoRA trainer for Linux + AMD R
 - `convert_to_comfy.py` — Lossless Diffusers -> ComfyUI Ideogram 4.6 LoRA converter (fuses `to_q/to_k/to_v` into block-diagonal `qkv` and renames `transformer.` -> `diffusion_model.` and `to_out.0` -> `o`).
 - `export_to_comfy.sh` / `export_to_comfy.py` — Batch-converts all `checkpoint-N` + final LoRAs from a training output dir into a ComfyUI `models/loras` dir as `<prefix>-<step>.safetensors`.
 - `bucket_comfy_images.py` — Reads ComfyUI PNG `prompt` metadata and organizes outputs into nested folders by 1–4 parameters (`--params lora,strength,steps,seed`) with optional `--grid` X/Y sheet.
+- `comfy_matrix.py` — Queues a Cartesian product (`loras × strengths × seeds × prompts`) to ComfyUI's `/prompt` API from an exported `workflow_api.json` (auto-detects LoRA, seed, and prompt nodes).
 - `patches/diffusers_offload_cache.patch` — Moves `transformer` to CPU during `Caching latents` when `--offload` is enabled, preventing 24 GB OOM while Qwen3-VL caches text embeddings.
 - `examples/sks-dog/` — Public 5-image `diffusers/dog-example` dataset + Ideogram JSON `metadata.jsonl`.
 - `.env.example` — Template for `HF_TOKEN` (`.env` is gitignored).
