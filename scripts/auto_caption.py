@@ -30,8 +30,8 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 DEFAULT_JSON_PROMPT = (
     "Describe this image accurately and objectively as a single compact JSON object matching "
     "Ideogram 4.6's caption schema with these keys: "
-    '{"high_level_description": "...", "style_description": "...", '
-    '"compositional_deconstruction": {"background": "...", "elements": [{"type": "obj", "desc": "..."}]}}. '
+    '{"high_level_description": "", "style_description": "", '
+    '"compositional_deconstruction": {"background": "", "elements": [{"type": "obj", "desc": ""}]}}. '
     "Explicitly describe the subject, pose, framing, camera angle, lighting, and background color/details. "
     "Keep it concise (under 150 words total). Output ONLY valid JSON, no markdown or commentary."
 )
@@ -80,16 +80,16 @@ def clean_caption(raw: str, fmt: str) -> str:
         text = fence.group(1).strip()
 
     if fmt == "json":
+        # If the model already returned valid JSON, compact it; otherwise wrap plain text
+        # into Ideogram 4.6's {"high_level_description": "..."} so VLMs like JoyCaption never fail on JSON syntax.
         try:
             obj = json.loads(text)
-            return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
-        except json.JSONDecodeError:
-            # Try extracting first {...} block
-            m = re.search(r"\{.*\}", text, flags=re.DOTALL)
-            if m:
-                obj = json.loads(m.group(0))
+            if isinstance(obj, dict):
                 return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
-            raise
+        except json.JSONDecodeError:
+            pass
+        plain = " ".join(text.split())
+        return json.dumps({"high_level_description": plain}, ensure_ascii=False, separators=(",", ":"))
     return " ".join(text.split())
 
 
@@ -189,7 +189,7 @@ def main() -> int:
             print(f"Error connecting to {base_url}/models: {e}", file=sys.stderr)
             return 1
 
-    prompt = args.prompt or (DEFAULT_JSON_PROMPT if args.format == "json" else DEFAULT_TEXT_PROMPT)
+    prompt = args.prompt or DEFAULT_PROMPT
     if args.trigger:
         prompt += f" Refer to the main subject as '{args.trigger}'."
 
