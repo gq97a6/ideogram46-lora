@@ -436,17 +436,21 @@ class IdeogramApp(App):
             if sid != self.current_section:
                 self._load_section(sid)
 
+    def _focus_first_field(self) -> None:
+        inputs = list(self.query("#fields-container Input, #fields-container Switch"))
+        if inputs:
+            inputs[0].focus()
+        else:
+            run_btn = self.query_one("#run-btn", Button)
+            if run_btn.display:
+                run_btn.focus()
+
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         if event.item and event.item.id and event.item.id.startswith("nav-"):
-            self._load_section(event.item.id[4:])
-            # Jump focus into first editable field or run button
-            inputs = list(self.query("#fields-container Input, #fields-container Switch"))
-            if inputs:
-                inputs[0].focus()
-            else:
-                run_btn = self.query_one("#run-btn", Button)
-                if run_btn.display:
-                    run_btn.focus()
+            sid = event.item.id[4:]
+            if sid != self.current_section:
+                self._load_section(sid)
+            self.call_after_refresh(self._focus_first_field)
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if self._loading_form or not event.input.id or not event.input.id.startswith("field-"):
