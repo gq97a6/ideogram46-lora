@@ -21,12 +21,12 @@ from textual.widgets import Button, Footer, Header, Input, Label, ListItem, List
 AMBER_THEME = Theme(
     name="amber",
     primary="#FF8F00",
-    secondary="#D97706",
-    accent="#38BDF8",
-    foreground="#F7F3ED",
-    background="#12100E",
-    surface="#1C1814",
-    panel="#26201A",
+    secondary="#71717A",
+    accent="#FF8F00",
+    foreground="#FAFAFA",
+    background="#0E0E10",
+    surface="#18181B",
+    panel="#222226",
     success="#4ADE80",
     warning="#FACC15",
     error="#F87171",
@@ -312,7 +312,7 @@ class IdeogramApp(App):
     #sidebar {
         width: 26;
         background: $surface;
-        border-right: solid #3D3226;
+        border-right: solid #323238;
         padding: 1 0;
     }
     #sidebar ListItem {
@@ -323,7 +323,7 @@ class IdeogramApp(App):
     }
     #sidebar ListItem.--highlight {
         background: #FF8F00;
-        color: #12100E;
+        color: #0E0E10;
         text-style: bold;
     }
     #form-pane {
@@ -345,12 +345,12 @@ class IdeogramApp(App):
         color: $foreground;
     }
     .field-hint {
-        color: #A89B8C;
+        color: #9A9AA3;
         margin-bottom: 0;
     }
     Input {
         background: $surface;
-        border: solid #3D3226;
+        border: solid #323238;
     }
     Input:focus {
         border: solid #FF8F00;
@@ -369,13 +369,13 @@ class IdeogramApp(App):
     }
     #run-btn {
         background: #FF8F00;
-        color: #12100E;
+        color: #0E0E10;
         text-style: bold;
         border: none;
     }
     #run-btn:hover, #run-btn:focus {
         background: #FFA733;
-        color: #12100E;
+        color: #0E0E10;
     }
     #status-bar {
         height: 1;
@@ -387,7 +387,8 @@ class IdeogramApp(App):
 
     BINDINGS = [
         Binding("ctrl+r", "run_current", "Run tool", priority=True),
-        Binding("ctrl+q", "quit", "Quit", priority=True),
+        Binding("ctrl+c", "quit", "Quit", priority=True),
+        Binding("ctrl+q", "quit", "Quit", show=False, priority=True),
         Binding("escape", "focus_sidebar", "Sidebar"),
         Binding("down", "nav_down", "Next field", show=False, priority=True),
         Binding("up", "nav_up", "Prev field", show=False, priority=True),
