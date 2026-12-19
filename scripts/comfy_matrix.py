@@ -217,6 +217,14 @@ def main() -> int:
             pid = post_prompt(args.url, wf, args.timeout)
             queued += 1
             print(f"[{i}/{len(combos)}] queued {pid} | lora={lora} str={strength} seed={seed}")
+        except urllib.error.HTTPError as e:
+            body = ""
+            try:
+                body = e.read().decode("utf-8", errors="replace")
+            except Exception:
+                pass
+            print(f"ComfyUI rejected job #{i} (HTTP {e.code}): {body or e}", file=sys.stderr)
+            return 1
         except urllib.error.URLError as e:
             print(f"Error connecting to ComfyUI at {args.url}: {e}", file=sys.stderr)
             return 1
