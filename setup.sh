@@ -37,7 +37,8 @@ uv pip freeze --python "${DIR}/.venv/bin/python" \
 uv pip install --python "${DIR}/.venv/bin/python" \
     -c /tmp/ideogram46-rocm-constraints.txt \
     -e "${DIR}/diffusers" \
-    -r "${DIR}/diffusers/examples/dreambooth/requirements_ideogram4_6.txt"
+    -r "${DIR}/diffusers/examples/dreambooth/requirements_ideogram4_6.txt" \
+    textual
 rm -f /tmp/ideogram46-rocm-constraints.txt
 
 # 3. Verify AMD ROCm GPU

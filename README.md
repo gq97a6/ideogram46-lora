@@ -26,7 +26,7 @@ cp .env.example .env
 ./cli.sh
 ```
 
-`./cli.sh` manages all project paths, training parameters, VLM settings, and ComfyUI export paths in a single gitignored `config.json` (auto-created from `config.example.json`). Every tool opens as a prefilled form where you can tweak one or more fields and press **Enter** to run.
+`./cli.sh` opens an arrow-key terminal UI (`Textual`) backed by a single gitignored `config.json` (auto-created from `config.example.json`). Navigate tools and form fields with `↑`/`↓` or `Tab`, edit any field inline (changes save live to `config.json` on disk), and press `Ctrl+R` (or click **Run**) to execute.
 
 ### Direct Script Usage (Non-Interactive)
 

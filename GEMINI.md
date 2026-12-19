@@ -4,7 +4,7 @@ Self-contained, reproducible **Ideogram 4.6 dev** LoRA trainer for Linux + AMD R
 
 ## Repository Layout
 
-- `cli.sh` / `cli.py` — Interactive form-driven CLI; stores all project settings (paths, names, training params, VLM endpoint, ComfyUI export dir/prefix) in a single gitignored `config.json` (created from `config.example.json`).
+- `cli.sh` / `cli.py` — Arrow-key Textual TUI; edits a single gitignored `config.json` live on disk (created from `config.example.json`) and suspends cleanly to run tools with full terminal output.
 - `setup.sh` — Installs `uv` (if needed), creates standalone Python 3.12 `.venv`, installs PyTorch `rocm7.1` wheels + `diffusers` (editable) + `requirements_ideogram4_6.txt`, and applies `patches/diffusers_offload_cache.patch`.
 - `train.sh` — Native `bf16` single-GPU training wrapper (`<2 s/it` at `512px`, `max_sequence_length=256`, `rank=16`, attention LoRA layers).
 - `infer.sh` / `infer_lora.py` — Inference wrapper using `pipe.enable_model_cpu_offload()` so transformer + Qwen3-VL text encoder fit in 24 GB VRAM.
