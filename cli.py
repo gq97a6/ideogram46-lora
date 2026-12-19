@@ -321,10 +321,18 @@ class IdeogramApp(App):
         align: left middle;
         background: transparent;
     }
+    #sidebar ListItem:hover {
+        background: #27272D;
+        color: #FAFAFA;
+    }
     #sidebar ListItem.--highlight {
         background: #FF8F00;
         color: #0E0E10;
         text-style: bold;
+    }
+    #sidebar ListItem.--highlight:hover {
+        background: #FFA733;
+        color: #0E0E10;
     }
     #form-pane {
         width: 1fr;
