@@ -15,7 +15,23 @@ from typing import Any
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.theme import Theme
 from textual.widgets import Button, Footer, Header, Input, Label, ListItem, ListView, Static, Switch
+
+ORCHID_THEME = Theme(
+    name="orchid",
+    primary="#FF8FFF",
+    secondary="#A78BFA",
+    accent="#7DD3FC",
+    foreground="#F3EFFA",
+    background="#121018",
+    surface="#1B1726",
+    panel="#241E33",
+    success="#6EE7B7",
+    warning="#FCD34D",
+    error="#FB7185",
+    dark=True,
+)
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
@@ -295,21 +311,29 @@ class IdeogramApp(App):
     }
     #sidebar {
         width: 26;
-        border-right: solid $primary-darken-2;
+        background: $surface;
+        border-right: solid #3A2F52;
         padding: 1 0;
     }
     #sidebar ListItem {
         padding: 1 2;
         height: auto;
         align: left middle;
+        background: transparent;
+    }
+    #sidebar ListItem.--highlight {
+        background: #FF8FFF;
+        color: #121018;
+        text-style: bold;
     }
     #form-pane {
         width: 1fr;
+        background: $background;
         padding: 1 2;
     }
     #section-title {
         text-style: bold;
-        color: $accent;
+        color: #FF8FFF;
         margin-bottom: 1;
     }
     .field-block {
@@ -318,10 +342,21 @@ class IdeogramApp(App):
     }
     .field-label {
         text-style: bold;
+        color: $foreground;
     }
     .field-hint {
-        color: $text-muted;
+        color: #9B8FB5;
         margin-bottom: 0;
+    }
+    Input {
+        background: $surface;
+        border: solid #3A2F52;
+    }
+    Input:focus {
+        border: solid #FF8FFF;
+    }
+    Switch.-on > .switch--slider {
+        color: #FF8FFF;
     }
     .switch-row {
         height: auto;
@@ -331,6 +366,16 @@ class IdeogramApp(App):
         height: auto;
         margin-top: 1;
         align: left middle;
+    }
+    #run-btn {
+        background: #FF8FFF;
+        color: #121018;
+        text-style: bold;
+        border: none;
+    }
+    #run-btn:hover, #run-btn:focus {
+        background: #FFB5FF;
+        color: #121018;
     }
     #status-bar {
         height: 1;
@@ -370,6 +415,8 @@ class IdeogramApp(App):
         yield Footer()
 
     def on_mount(self) -> None:
+        self.register_theme(ORCHID_THEME)
+        self.theme = "orchid"
         sidebar = self.query_one("#sidebar", ListView)
         sidebar.index = 0
         self._load_section(self.current_section)
