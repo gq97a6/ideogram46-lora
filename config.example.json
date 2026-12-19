@@ -18,6 +18,7 @@
   "vlm_url": "http://localhost:1234/v1",
   "vlm_model": "",
   "vlm_format": "json",
+  "vlm_comment": "",
   "vlm_max_tokens": 220,
   "vlm_overwrite": false,
   "vlm_make_metadata": true,

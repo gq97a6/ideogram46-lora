@@ -148,7 +148,12 @@ def main() -> int:
     parser.add_argument(
         "--prompt",
         default="",
-        help="Custom captioning instruction (overrides built-in prompt)",
+        help="Custom captioning instruction (replaces built-in prompt)",
+    )
+    parser.add_argument(
+        "--comment",
+        default="",
+        help="Extra guidance appended to the captioning prompt (e.g. what to focus on or ignore)",
     )
     parser.add_argument("--max-tokens", type=int, default=220, help="Max output tokens per caption (default: 220)")
     parser.add_argument("--temperature", type=float, default=0.2, help="Sampling temperature (default: 0.2)")
@@ -181,6 +186,8 @@ def main() -> int:
             return 1
 
     prompt = args.prompt or DEFAULT_PROMPT
+    if args.comment:
+        prompt += f" {args.comment.strip()}"
     if args.trigger:
         prompt += f" Refer to the main subject as '{args.trigger}'."
 

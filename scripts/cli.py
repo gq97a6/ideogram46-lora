@@ -58,6 +58,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "vlm_url": "http://localhost:1234/v1",
     "vlm_model": "",
     "vlm_format": "json",
+    "vlm_comment": "",
     "vlm_max_tokens": 220,
     "vlm_overwrite": False,
     "vlm_make_metadata": True,
@@ -112,6 +113,7 @@ FIELD_META: dict[str, tuple[str, str, str]] = {
     "vlm_url": ("VLM API URL", "str", "OpenAI-compatible endpoint (LM Studio: http://localhost:1234/v1)"),
     "vlm_model": ("VLM model ID", "str", "Empty = auto-detect first loaded model from /v1/models"),
     "vlm_format": ("Caption format", "str", "'json' (Ideogram 4.6 schema) or 'text'"),
+    "vlm_comment": ("Extra instructions", "str", "Optional custom note appended to the VLM prompt"),
     "vlm_max_tokens": ("VLM max tokens", "int", "Keep <=220 so captions stay under max_sequence_length=256"),
     "vlm_overwrite": ("Overwrite .txt", "bool", "Overwrite existing .txt captions (off = resume)"),
     "vlm_make_metadata": ("Build metadata.jsonl", "bool", "Run make_metadata.py automatically after captioning"),
@@ -172,6 +174,7 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
             "vlm_model",
             "vlm_format",
             "trigger_word",
+            "vlm_comment",
             "vlm_max_tokens",
             "vlm_overwrite",
             "vlm_make_metadata",
@@ -376,6 +379,8 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
             cmd += ["--model", str(cfg["vlm_model"])]
         if cfg.get("trigger_word"):
             cmd += ["--trigger", str(cfg["trigger_word"])]
+        if cfg.get("vlm_comment"):
+            cmd += ["--comment", str(cfg["vlm_comment"])]
         if cfg.get("vlm_overwrite"):
             cmd += ["--overwrite"]
         if cfg.get("vlm_make_metadata"):
