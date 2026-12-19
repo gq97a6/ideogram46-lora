@@ -21,12 +21,12 @@ from textual.widgets import Button, Footer, Header, Input, Label, ListItem, List
 AMBER_THEME = Theme(
     name="amber",
     primary="#FF8F00",
-    secondary="#71717A",
+    secondary="#737373",
     accent="#FF8F00",
     foreground="#FAFAFA",
-    background="#0E0E10",
-    surface="#18181B",
-    panel="#222226",
+    background="#0E0E0E",
+    surface="#181818",
+    panel="#242424",
     success="#4ADE80",
     warning="#FACC15",
     error="#F87171",
@@ -312,7 +312,7 @@ class IdeogramApp(App):
     #sidebar {
         width: 26;
         background: $surface;
-        border-right: solid #323238;
+        border-right: solid #333333;
         padding: 1 0;
     }
     #sidebar ListItem {
@@ -322,17 +322,17 @@ class IdeogramApp(App):
         background: transparent;
     }
     #sidebar ListItem:hover {
-        background: #27272D;
-        color: #FAFAFA;
+        background: #333333;
+        color: #FFFFFF;
     }
     #sidebar ListItem.--highlight {
         background: #FF8F00;
-        color: #0E0E10;
+        color: #0E0E0E;
         text-style: bold;
     }
     #sidebar ListItem.--highlight:hover {
         background: #FFA733;
-        color: #0E0E10;
+        color: #0E0E0E;
     }
     #form-pane {
         width: 1fr;
@@ -356,12 +356,12 @@ class IdeogramApp(App):
         color: $foreground;
     }
     .field-hint {
-        color: #9A9AA3;
+        color: #9A9A9A;
         margin-bottom: 0;
     }
     Input {
         background: $surface;
-        border: solid #323238;
+        border: solid #333333;
     }
     Input:focus {
         border: solid #FF8F00;
@@ -380,13 +380,13 @@ class IdeogramApp(App):
     }
     #run-btn {
         background: #FF8F00;
-        color: #0E0E10;
+        color: #0E0E0E;
         text-style: bold;
         border: none;
     }
     #run-btn:hover, #run-btn:focus {
         background: #FFA733;
-        color: #0E0E10;
+        color: #0E0E0E;
     }
     """
 
