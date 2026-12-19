@@ -287,6 +287,9 @@ class IdeogramApp(App):
     Screen {
         layout: vertical;
     }
+    HeaderIcon {
+        display: none;
+    }
     #main {
         height: 1fr;
     }
