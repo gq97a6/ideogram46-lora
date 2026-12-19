@@ -29,13 +29,24 @@ Checkpoints save every 250 steps to `output/ideogram46-sks-dog/`.
 
 ## Generate with your trained LoRA
 
+Test the final LoRA or any intermediate checkpoint (e.g. `checkpoint-250`) using `./infer.sh`:
+
 ```bash
+# Final output
 ./infer.sh \
   --lora ./output/ideogram46-sks-dog \
   --prompt '{"high_level_description":"A photo of sks_dog on a sunny beach wearing sunglasses"}' \
   --width 768 --height 768 \
   --num-steps 12 --guidance-scale 1 \
   --output dog_test.png
+
+# Intermediate checkpoint (e.g. step 250)
+./infer.sh \
+  --lora ./output/ideogram46-sks-dog/checkpoint-250 \
+  --prompt '{"high_level_description":"A photo of sks_dog on a sunny beach wearing sunglasses"}' \
+  --width 768 --height 768 \
+  --num-steps 12 --guidance-scale 1 \
+  --output dog_step250.png
 ```
 
 ## Customizing Training
@@ -65,6 +76,12 @@ Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 
 | `LORA_LAYERS` | `to_q,to_k,to_v,to_out.0` | Attention-only layers keep trainable params and backward memory low. Adding MLP (`w1,w2,w3`) + `adaln_modulation` roughly doubles LoRA memory and slows training (`~2–3×` slower near 24 GB). | **Attention-only** is enough for subjects, characters, objects, and light styles. Add `w1,w2,w3` (or `w1,w2,w3,adaln_modulation`) if doing a heavy whole-image style overhaul or if samples still miss texture/style detail after raising `RANK`. |
 | `MAX_SEQUENCE_LENGTH` | `256` | Controls text-token padding length. `2048` wastes attention compute and VRAM on short captions (`~6 s/it` vs `<2 s/it`). | Increase to `512`–`2048` if your captions are long multi-paragraph JSON schemas or if training image-to-image with reference tokens. |
 | `RANK` | `16` | Higher rank = more capacity, slightly more VRAM and larger `.safetensors` output. | `8`–`16` for single subjects/concepts; `32`–`64` for complex styles or multi-concept datasets. |
+
+**Target modules explained:**
+- **Attention (`to_q,to_k,to_v,to_out.0`):** Controls how prompts bind to visual features (subject identity, faces, objects, poses, composition). Sufficient for most subject/character LoRAs.
+- **MLP (`w1,w2,w3`) + Conditioning (`adaln_modulation`):** Controls broader textures, brushwork, lighting, and global style shifts. Add these if doing a heavy whole-image style overhaul or if samples still miss fine texture/style detail after raising `RANK`.
+
+**Model loading (`MODEL_NAME` / `local_model/`):** By default, `train.sh` and `infer.sh` load from `./local_model` if that directory exists (e.g. a local path or symlinked HF cache), and otherwise load `ideogram-ai/Ideogram-4.6-dev` from Hugging Face (cached automatically in `~/.cache/huggingface/hub/`). Override with `MODEL_NAME=/path/or/repo`.
 
 ## What's Inside
 
