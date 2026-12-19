@@ -296,9 +296,9 @@ class IdeogramApp(App):
         padding: 1 0;
     }
     #sidebar ListItem {
-        padding: 0 2;
-        height: 3;
-        content-align: left middle;
+        padding: 1 2;
+        height: auto;
+        align: left middle;
     }
     #form-pane {
         width: 1fr;
