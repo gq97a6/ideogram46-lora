@@ -341,8 +341,8 @@ class IdeogramApp(App):
         Binding("ctrl+r", "run_current", "Run tool", priority=True),
         Binding("ctrl+q", "quit", "Quit", priority=True),
         Binding("escape", "focus_sidebar", "Sidebar"),
-        Binding("down", "nav_down", "Next field", show=False),
-        Binding("up", "nav_up", "Prev field", show=False),
+        Binding("down", "nav_down", "Next field", show=False, priority=True),
+        Binding("up", "nav_up", "Prev field", show=False, priority=True),
     ]
 
     def __init__(self) -> None:
@@ -489,11 +489,17 @@ class IdeogramApp(App):
         self.query_one("#sidebar", ListView).focus()
 
     def action_nav_down(self) -> None:
-        if self.focused is not self.query_one("#sidebar", ListView):
+        sidebar = self.query_one("#sidebar", ListView)
+        if self.focused is sidebar:
+            sidebar.action_cursor_down()
+        else:
             self.focus_next()
 
     def action_nav_up(self) -> None:
-        if self.focused is not self.query_one("#sidebar", ListView):
+        sidebar = self.query_one("#sidebar", ListView)
+        if self.focused is sidebar:
+            sidebar.action_cursor_up()
+        else:
             self.focus_previous()
 
     def action_run_current(self) -> None:
