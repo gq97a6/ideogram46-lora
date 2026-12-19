@@ -54,6 +54,16 @@ Test the final LoRA or any intermediate checkpoint (e.g. `checkpoint-250`) using
   --output dog_step250.png
 ```
 
+## Using the LoRA in ComfyUI
+
+ComfyUI's Ideogram 4.6 loader expects `diffusion_model.layers.*.attention.{qkv,o}` keys (fused `qkv`), while `diffusers` saves `transformer.layers.*.attention.{to_q,to_k,to_v,to_out.0}`. Convert before copying into ComfyUI's `models/loras/` folder:
+
+```bash
+.venv/bin/python convert_to_comfy.py \
+  ./output/ideogram46-sks-dog/pytorch_lora_weights.safetensors \
+  ./output/ideogram46-sks-dog/ideogram46_sks_dog_comfy.safetensors
+```
+
 ## Customizing Training
 
 Override any setting via environment variables:
