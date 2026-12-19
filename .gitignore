@@ -1,0 +1,13 @@
+.env
+.venv/
+diffusers/
+local_model/
+output/
+__pycache__/
+*.pyc
+*.png
+*.jpg
+!examples/**/*.jpeg
+!examples/**/*.jpg
+!examples/**/*.png
+.DS_Store

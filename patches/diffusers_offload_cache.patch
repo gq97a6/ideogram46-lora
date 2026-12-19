@@ -1,0 +1,24 @@
+diff --git a/examples/dreambooth/train_dreambooth_lora_ideogram4_6.py b/examples/dreambooth/train_dreambooth_lora_ideogram4_6.py
+index 73d7daf..ef1441d 100644
+--- a/examples/dreambooth/train_dreambooth_lora_ideogram4_6.py
++++ b/examples/dreambooth/train_dreambooth_lora_ideogram4_6.py
+@@ -1984,6 +1984,9 @@ def main(args):
+     # we encode them in advance as well.
+     has_references = train_dataset.reference_images is not None
+     if precompute_latents:
++        if args.offload:
++            transformer.to("cpu")
++            free_memory()
+         bundle_cache = []
+         latents_cache = []
+         # Per batch, the reference-latent stream over the conditioning region (image-to-image training only).
+@@ -2065,6 +2068,9 @@ def main(args):
+                             empty_embeds[:, : args.max_sequence_length].to(cache_dtype),
+                             *empty_ids,
+                         )
++        if args.offload:
++            free_memory()
++            transformer.to(accelerator.device)
+ 
+     # The caches are filled before accelerator.prepare shards the dataloader, so with several processes a
+     # process's step-th batch is not the step-th cached one; look each batch's caches up by its example
