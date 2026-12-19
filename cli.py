@@ -185,6 +185,84 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
         "Run setup.sh",
         [],
     ),
+    (
+        "troubleshooting",
+        "Troubleshooting",
+        "",
+        [],
+    ),
+]
+
+TROUBLESHOOTING_QA: list[tuple[str, str]] = [
+    (
+        "Generated images look like CGI, watercolor, or have weird faces",
+        "Ideogram 4.6 dev is a distilled 12-step model. Keep Training adapter enabled when training at "
+        "LR=1e-4 — it temporarily reverses distillation during training (and is not saved into your LoRA). "
+        "If training without the adapter, lower LR to 1e-5..2e-5. For an already-trained LoRA that looks "
+        "soft at 12 steps, try 20-28 steps with guidance 2.0-2.5.",
+    ),
+    (
+        "LoRA has zero effect in ComfyUI (even at high strength)",
+        "Diffusers saves transformer.layers.N.attention.{to_q,to_k,to_v,to_out.0}, while ComfyUI expects "
+        "diffusion_model.layers.N.attention.{qkv,o} (fused QKV). Always run Export to ComfyUI "
+        "(./export_to_comfy.sh) first, then use strength_model=1.0 and strength_clip=0.0 "
+        "(or LoraLoaderModelOnly).",
+    ),
+    (
+        "ValueError: --image_column 'image' not found (Dataset columns: text)",
+        "Hugging Face datasets misdetects folders containing .txt files as text-only datasets. "
+        "Run Build metadata.jsonl (make_metadata.py), which builds metadata.jsonl and moves .txt "
+        "files into .txt_backup/ automatically.",
+    ),
+    (
+        "How to pick the best checkpoint & tune strength in ComfyUI",
+        "Test checkpoints (200, 400, 600, 800) with the same seed and strength_model=1.0 on 1 dataset "
+        "prompt + 2 unseen prompts:\n"
+        "• Clean image but weak concept -> use a later checkpoint.\n"
+        "• Strong concept + obeys new prompts -> sweet spot.\n"
+        "• Waxy, distorted, or repeats training poses/backgrounds -> earlier checkpoint or lower "
+        "strength_model (0.7-0.85). Never push strength past ~1.2.",
+    ),
+    (
+        "What are Target modules (to_q,to_k,to_v,to_out.0 vs w1,w2,w3)?",
+        "• Attention (to_q,to_k,to_v,to_out.0): binds prompts to subjects, faces, objects, and layout. "
+        "Fastest (<2 s/it) and enough for single subjects.\n"
+        "• MLP (w1,w2,w3) + adaln_modulation: stores broader textures, lighting, and heavy style or "
+        "general concept shifts. Slower — add ,w1,w2,w3 when attention-only misses fine detail even at rank 32.",
+    ),
+    (
+        "How Resolution, Max seq length, and Rank affect speed & quality",
+        "• Resolution: 512 is fastest (<2 s/it); 768 gives much cleaner fine details when generating at "
+        "1024+. Avoid force-upscaling blurry low-res source images.\n"
+        "• Max seq length: 256 fits ~180-200 words (~500 chars) cleanly. 2048 slows steps ~3x. If any "
+        "caption exceeds the limit, caching errors immediately before step 1 — bump to 384 or 512.\n"
+        "• Rank: 16 for single subjects; 32-64 for broader concepts or heavy styles.",
+    ),
+    (
+        "Background color or lighting from training photos bleeds into outputs",
+        "Any constant visual element across your dataset that isn't mentioned in metadata.jsonl gets "
+        "baked into the trigger word. Explicitly describe background color, lighting, camera angle, "
+        "and pose in every caption (Auto-Caption does this automatically).",
+    ),
+    (
+        "How many images and steps do I need?",
+        "• Single subject: 5-20 varied photos, 400-800 steps (rank 16, attention-only).\n"
+        "• Broader concept / heavy style: 50-150+ varied photos, 1500-3000 steps (rank 32-64, "
+        "attention + w1,w2,w3, LR 5e-5..1e-4). On ~20 images, cap around 600-800 steps to avoid overfitting.",
+    ),
+    (
+        "How does local_model/ work? Does it re-download from Hugging Face?",
+        "If ./local_model exists, train.sh and infer.sh load directly from it (zero downloads). "
+        "Otherwise they load ideogram-ai/Ideogram-4.6-dev from Hugging Face once into "
+        "~/.cache/huggingface/hub/ and reuse the cache on every subsequent run.",
+    ),
+    (
+        "ROCm 7.1 GPU memory fault (Page not present) or 24 GB OOM",
+        "• Never set PYTORCH_HIP_ALLOC_CONF=expandable_segments:True on ROCm 7.1 — it triggers KFD "
+        "page faults during CPU<->GPU offloading (train.sh and infer.sh unset it automatically).\n"
+        "• Make sure patches/diffusers_offload_cache.patch is applied (./setup.sh applies it) so the "
+        "transformer offloads to CPU while Qwen3-VL caches text embeddings.",
+    ),
 ]
 
 
@@ -388,6 +466,21 @@ class IdeogramApp(App):
         background: #FFA733;
         color: #0E0E0E;
     }
+    .qa-card {
+        height: auto;
+        background: $surface;
+        border-left: thick #FF8F00;
+        padding: 1 2;
+        margin-bottom: 1;
+    }
+    .qa-q {
+        text-style: bold;
+        color: #FF8F00;
+        margin-bottom: 1;
+    }
+    .qa-a {
+        color: $foreground;
+    }
     """
 
     BINDINGS = [
@@ -452,6 +545,15 @@ class IdeogramApp(App):
                     "and patched diffusers.\nPress Run (Ctrl+R) to execute ./setup.sh."
                 )
             )
+        elif sid == "troubleshooting":
+            for q, a in TROUBLESHOOTING_QA:
+                container.mount(
+                    Vertical(
+                        Static(f"Q: {q}", classes="qa-q"),
+                        Static(a, classes="qa-a"),
+                        classes="qa-card",
+                    )
+                )
         else:
             for key in keys:
                 label, typ, hint = FIELD_META[key]
@@ -494,10 +596,12 @@ class IdeogramApp(App):
         inputs = list(self.query("#fields-container Input, #fields-container Switch"))
         if inputs:
             inputs[0].focus()
+            return
+        run_btn = self.query_one("#run-btn", Button)
+        if run_btn.display:
+            run_btn.focus()
         else:
-            run_btn = self.query_one("#run-btn", Button)
-            if run_btn.display:
-                run_btn.focus()
+            self.query_one("#form-pane", VerticalScroll).focus()
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         if event.item and event.item.id and event.item.id.startswith("nav-"):
@@ -548,15 +652,21 @@ class IdeogramApp(App):
 
     def action_nav_down(self) -> None:
         sidebar = self.query_one("#sidebar", ListView)
+        pane = self.query_one("#form-pane", VerticalScroll)
         if self.focused is sidebar:
             sidebar.action_cursor_down()
+        elif self.focused is pane:
+            pane.scroll_down()
         else:
             self.screen.focus_next()
 
     def action_nav_up(self) -> None:
         sidebar = self.query_one("#sidebar", ListView)
+        pane = self.query_one("#form-pane", VerticalScroll)
         if self.focused is sidebar:
             sidebar.action_cursor_up()
+        elif self.focused is pane:
+            pane.scroll_up()
         else:
             self.screen.focus_previous()
 
