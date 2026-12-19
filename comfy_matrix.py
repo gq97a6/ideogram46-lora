@@ -123,17 +123,35 @@ def main() -> int:
 
     try:
         if prompts:
-            prompt_target = find_node_id(
-                base_wf,
-                args.prompt_node,
-                [
-                    ("prompt", "high_level_description"),
-                    ("cliptextencode", "text"),
-                    (None, "high_level_description"),
-                    (None, "text"),
-                    (None, "prompt"),
-                ],
-            )
+            # First check if CLIPTextEncode.text is wired to a string/multiline node (e.g. Text (Multiline))
+            if not args.prompt_node:
+                for nid, node in base_wf.items():
+                    if isinstance(node, dict) and "cliptextencode" in str(node.get("class_type", "")).lower():
+                        t_in = (node.get("inputs") or {}).get("text")
+                        if isinstance(t_in, list) and len(t_in) >= 1 and str(t_in[0]) in base_wf:
+                            src_id = str(t_in[0])
+                            src_inputs = base_wf[src_id].get("inputs") or {}
+                            for k in ("value", "text", "string", "prompt", "high_level_description"):
+                                if k in src_inputs and not isinstance(src_inputs[k], list):
+                                    prompt_target = (src_id, k)
+                                    break
+                            if prompt_target:
+                                break
+            if prompt_target is None:
+                prompt_target = find_node_id(
+                    base_wf,
+                    args.prompt_node,
+                    [
+                        ("prompt", "high_level_description"),
+                        ("cliptextencode", "text"),
+                        ("multiline", "value"),
+                        ("string", "value"),
+                        (None, "high_level_description"),
+                        (None, "text"),
+                        (None, "prompt"),
+                        (None, "value"),
+                    ],
+                )
         if seeds:
             seed_target = find_node_id(
                 base_wf,
