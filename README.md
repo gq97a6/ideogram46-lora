@@ -22,7 +22,17 @@ Uses the official Hugging Face `diffusers` DreamBooth LoRA trainer (`train_dream
 cp .env.example .env
 # edit .env and set HF_TOKEN=hf_...
 
-# 3. Train on the bundled 5-image example dataset (examples/sks-dog)
+# 3. Launch the interactive CLI (all tools + single config.json)
+./cli.sh
+```
+
+`./cli.sh` manages all project paths, training parameters, VLM settings, and ComfyUI export paths in a single gitignored `config.json` (auto-created from `config.example.json`). Every tool opens as a prefilled form where you can tweak one or more fields and press **Enter** to run.
+
+### Direct Script Usage (Non-Interactive)
+
+You can also run the bundled example directly without the menu:
+
+```bash
 ./train.sh
 ```
 
@@ -130,6 +140,8 @@ Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 
 
 ## What's Inside
 
+- `cli.sh` / `cli.py` — Interactive form-driven CLI for all tools (auto-caption, metadata, train, ComfyUI export, inference, and editing `config.json`).
+- `config.example.json` — Template for `config.json` (single file holding all project paths, training settings, VLM endpoint, and export prefix).
 - `setup.sh` — Creates `.venv` (standalone Python 3.12 + PyTorch ROCm 7.1), clones `diffusers`, applies `patches/diffusers_offload_cache.patch`, and verifies GPU detection.
 - `train.sh` — Single-GPU 24 GB `bf16` training launcher.
 - `infer.sh` / `infer_lora.py` — LoRA inference with `enable_model_cpu_offload()` so it fits in 24 GB VRAM.
