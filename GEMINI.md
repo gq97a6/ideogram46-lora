@@ -7,6 +7,7 @@ Self-contained, reproducible **Ideogram 4.6 dev** LoRA trainer for Linux + AMD R
 - `setup.sh` — Installs `uv` (if needed), creates standalone Python 3.12 `.venv`, installs PyTorch `rocm7.1` wheels + `diffusers` (editable) + `requirements_ideogram4_6.txt`, and applies `patches/diffusers_offload_cache.patch`.
 - `train.sh` — Native `bf16` single-GPU training wrapper (`<2 s/it` at `512px`, `max_sequence_length=256`, `rank=16`, attention LoRA layers).
 - `infer.sh` / `infer_lora.py` — Inference wrapper using `pipe.enable_model_cpu_offload()` so transformer + Qwen3-VL text encoder fit in 24 GB VRAM.
+- `make_metadata.py` — Zero-dependency script converting image + `.txt` sidecar captions into `metadata.jsonl` (`imagefolder` format).
 - `patches/diffusers_offload_cache.patch` — Moves `transformer` to CPU during `Caching latents` when `--offload` is enabled, preventing 24 GB OOM while Qwen3-VL caches text embeddings.
 - `examples/sks-dog/` — Public 5-image `diffusers/dog-example` dataset + Ideogram JSON `metadata.jsonl`.
 - `.env.example` — Template for `HF_TOKEN` (`.env` is gitignored).

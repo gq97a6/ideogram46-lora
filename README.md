@@ -71,6 +71,14 @@ LR=1e-4 \
 
 Your dataset folder should follow the Hugging Face `imagefolder` layout: images plus a `metadata.jsonl` with `{"file_name": "...", "text": "..."}` per row (see `examples/sks-dog/metadata.jsonl`).
 
+If you have `.txt` caption files next to your images, generate `metadata.jsonl` with:
+
+```bash
+./make_metadata.py /path/to/your_dataset
+# optional: prepend a trigger word or fail on missing .txt files
+./make_metadata.py /path/to/your_dataset --prefix "sks_subject, " --strict
+```
+
 ## Tuning & Trade-offs (24 GB VRAM)
 
 Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 24 GB VRAM allocator stalls:
@@ -93,5 +101,6 @@ Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 
 - `setup.sh` — Creates `.venv` (standalone Python 3.12 + PyTorch ROCm 7.1), clones `diffusers`, applies `patches/diffusers_offload_cache.patch`, and verifies GPU detection.
 - `train.sh` — Single-GPU 24 GB `bf16` training launcher.
 - `infer.sh` / `infer_lora.py` — LoRA inference with `enable_model_cpu_offload()` so it fits in 24 GB VRAM.
+- `make_metadata.py` — Converts image + `.txt` sidecar captions into Hugging Face `metadata.jsonl`.
 - `patches/diffusers_offload_cache.patch` — Offloads the 18.6 GB transformer to CPU while caching latents/text embeddings so it doesn't collide with the 16 GB Qwen3-VL text encoder on 24 GB GPUs.
 - `examples/sks-dog/` — Public 5-image `diffusers/dog-example` dataset with Ideogram JSON captions (`metadata.jsonl`).
