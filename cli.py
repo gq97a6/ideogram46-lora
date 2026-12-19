@@ -497,14 +497,14 @@ class IdeogramApp(App):
         if self.focused is sidebar:
             sidebar.action_cursor_down()
         else:
-            self.focus_next()
+            self.screen.focus_next()
 
     def action_nav_up(self) -> None:
         sidebar = self.query_one("#sidebar", ListView)
         if self.focused is sidebar:
             sidebar.action_cursor_up()
         else:
-            self.focus_previous()
+            self.screen.focus_previous()
 
     def action_run_current(self) -> None:
         built = build_command(self.current_section, self.cfg)
