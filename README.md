@@ -100,6 +100,16 @@ If you have `.txt` caption files next to your images, generate `metadata.jsonl` 
 
 `make_metadata.py` automatically moves the `.txt` files into `.txt_backup/` inside the dataset folder (otherwise Hugging Face `datasets` misdetects folders containing `.txt` files as text-only instead of `imagefolder`).
 
+If your images don't have captions yet, auto-caption them with any local OpenAI-compatible Vision LLM endpoint (e.g. LM Studio on `http://localhost:1234/v1` or Ollama on `http://localhost:11434/v1`):
+
+```bash
+# Generates Ideogram 4.6 JSON captions (.txt) and builds metadata.jsonl automatically
+./auto_caption.py /path/to/your_dataset --make-metadata
+
+# Optional: specify trigger word, plain text format, custom endpoint/model
+./auto_caption.py /path/to/your_dataset --trigger sks_dog --format json --url http://localhost:1234/v1 --make-metadata
+```
+
 ## Tuning & Trade-offs (24 GB VRAM)
 
 Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 24 GB VRAM allocator stalls:
@@ -124,5 +134,6 @@ Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 
 - `train.sh` — Single-GPU 24 GB `bf16` training launcher.
 - `infer.sh` / `infer_lora.py` — LoRA inference with `enable_model_cpu_offload()` so it fits in 24 GB VRAM.
 - `make_metadata.py` — Converts image + `.txt` sidecar captions into Hugging Face `metadata.jsonl`.
+- `auto_caption.py` — Auto-captions images via a local OpenAI-compatible Vision LLM endpoint (LM Studio / Ollama / llama.cpp) into Ideogram JSON or plain text.
 - `patches/diffusers_offload_cache.patch` — Offloads the 18.6 GB transformer to CPU while caching latents/text embeddings so it doesn't collide with the 16 GB Qwen3-VL text encoder on 24 GB GPUs.
 - `examples/sks-dog/` — Public 5-image `diffusers/dog-example` dataset with Ideogram JSON captions (`metadata.jsonl`).

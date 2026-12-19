@@ -8,6 +8,7 @@ Self-contained, reproducible **Ideogram 4.6 dev** LoRA trainer for Linux + AMD R
 - `train.sh` — Native `bf16` single-GPU training wrapper (`<2 s/it` at `512px`, `max_sequence_length=256`, `rank=16`, attention LoRA layers).
 - `infer.sh` / `infer_lora.py` — Inference wrapper using `pipe.enable_model_cpu_offload()` so transformer + Qwen3-VL text encoder fit in 24 GB VRAM.
 - `make_metadata.py` — Zero-dependency script converting image + `.txt` sidecar captions into `metadata.jsonl` (`imagefolder` format).
+- `auto_caption.py` — Zero-dependency auto-captioner using any local OpenAI-compatible Vision LLM endpoint (defaults to LM Studio `http://localhost:1234/v1`, auto-detects loaded model, outputs Ideogram JSON or plain text, supports `--make-metadata`).
 - `convert_to_comfy.py` — Lossless Diffusers -> ComfyUI Ideogram 4.6 LoRA converter (fuses `to_q/to_k/to_v` into block-diagonal `qkv` and renames `transformer.` -> `diffusion_model.` and `to_out.0` -> `o`).
 - `export_to_comfy.sh` / `export_to_comfy.py` — Batch-converts all `checkpoint-N` + final LoRAs from a training output dir into a ComfyUI `models/loras` dir as `<prefix>-<step>.safetensors`.
 - `patches/diffusers_offload_cache.patch` — Moves `transformer` to CPU during `Caching latents` when `--offload` is enabled, preventing 24 GB OOM while Qwen3-VL caches text embeddings.
