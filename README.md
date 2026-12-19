@@ -147,5 +147,7 @@ Defaults in `train.sh` are tuned for `<2 s/it` in native `bf16` without hitting 
 - `infer.sh` / `infer_lora.py` — LoRA inference with `enable_model_cpu_offload()` so it fits in 24 GB VRAM.
 - `make_metadata.py` — Converts image + `.txt` sidecar captions into Hugging Face `metadata.jsonl`.
 - `auto_caption.py` — Auto-captions images via a local OpenAI-compatible Vision LLM endpoint (LM Studio / Ollama / llama.cpp) into Ideogram JSON or plain text.
+- `export_to_comfy.sh` / `export_to_comfy.py` — Batch-converts all checkpoints into ComfyUI LoRAs (`<prefix>-<step>.safetensors`).
+- `bucket_comfy_images.py` — Reads ComfyUI PNG metadata and buckets images by 1–4 params (`lora,strength,steps,seed`, etc.) with optional `--grid` X/Y comparison image.
 - `patches/diffusers_offload_cache.patch` — Offloads the 18.6 GB transformer to CPU while caching latents/text embeddings so it doesn't collide with the 16 GB Qwen3-VL text encoder on 24 GB GPUs.
 - `examples/sks-dog/` — Public 5-image `diffusers/dog-example` dataset with Ideogram JSON captions (`metadata.jsonl`).

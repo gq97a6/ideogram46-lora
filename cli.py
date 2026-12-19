@@ -67,6 +67,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "infer_steps": 12,
     "infer_guidance": 1.0,
     "infer_output": "./output/sks-dog/sample.png",
+    "bucket_images_dir": "",
+    "bucket_output_dir": "",
+    "bucket_params": "lora,strength",
+    "bucket_mode": "copy",
+    "bucket_grid": True,
 }
 
 # key -> (label, type, hint)
@@ -108,6 +113,15 @@ FIELD_META: dict[str, tuple[str, str, str]] = {
     "infer_steps": ("Sampling steps", "int", "12 (native distilled) or 20-30 with guidance > 1"),
     "infer_guidance": ("Guidance scale", "float", "1.0 for native 12-step; 2.0-3.0 for CFG"),
     "infer_output": ("Output image", "str", "Path to save generated test PNG"),
+    "bucket_images_dir": ("ComfyUI PNGs folder", "str", "Folder containing ComfyUI-generated .png images"),
+    "bucket_output_dir": ("Bucket output folder", "str", "Empty = <ComfyUI PNGs folder>/bucketed"),
+    "bucket_params": (
+        "Params (1-4)",
+        "str",
+        "Comma-separated: lora, strength, steps, seed, cfg, mu, std, alpha, resolution, sampler",
+    ),
+    "bucket_mode": ("File mode", "str", "'copy' (safe default), 'move', or 'symlink'"),
+    "bucket_grid": ("Generate X/Y grid", "bool", "Also save labeled grid.png when exactly 2 params are given"),
 }
 
 SECTIONS: list[tuple[str, str, str, list[str]]] = [
@@ -157,6 +171,12 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
         "Export to ComfyUI",
         "Export & Convert",
         ["output_dir", "comfy_loras_dir", "export_prefix"],
+    ),
+    (
+        "bucket",
+        "Bucket ComfyUI PNGs",
+        "Bucket Images",
+        ["bucket_images_dir", "bucket_params", "bucket_output_dir", "bucket_mode", "bucket_grid"],
     ),
     (
         "infer",
@@ -345,6 +365,24 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
             str(cfg["comfy_loras_dir"]),
             str(cfg["export_prefix"]),
         ], None
+
+    if section_id == "bucket":
+        if not str(cfg.get("bucket_images_dir", "")).strip():
+            return None
+        cmd = [
+            sys.executable,
+            str(ROOT / "bucket_comfy_images.py"),
+            str(cfg["bucket_images_dir"]),
+            "--params",
+            str(cfg["bucket_params"]),
+            "--mode",
+            str(cfg["bucket_mode"]),
+        ]
+        if str(cfg.get("bucket_output_dir", "")).strip():
+            cmd += ["--output-dir", str(cfg["bucket_output_dir"])]
+        if cfg.get("bucket_grid"):
+            cmd += ["--grid"]
+        return cmd, None
 
     if section_id == "infer":
         cmd = [

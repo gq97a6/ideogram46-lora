@@ -27,5 +27,10 @@
   "infer_height": 768,
   "infer_steps": 12,
   "infer_guidance": 1.0,
-  "infer_output": "./output/sks-dog/sample.png"
+  "infer_output": "./output/sks-dog/sample.png",
+  "bucket_images_dir": "",
+  "bucket_output_dir": "",
+  "bucket_params": "lora,strength",
+  "bucket_mode": "copy",
+  "bucket_grid": true
 }
