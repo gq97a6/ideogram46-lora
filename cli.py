@@ -331,6 +331,9 @@ class IdeogramApp(App):
         background: $background;
         padding: 1 2;
     }
+    #fields-container {
+        height: auto;
+    }
     #section-title {
         text-style: bold;
         color: #FF8F00;
