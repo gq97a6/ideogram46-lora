@@ -297,7 +297,7 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
 
 class IdeogramApp(App):
     TITLE = "ideogram46-lora"
-    SUB_TITLE = "config.json (live-saved)"
+    SUB_TITLE = ""
 
     CSS = """
     Screen {
@@ -377,12 +377,6 @@ class IdeogramApp(App):
         background: #FFA733;
         color: #0E0E10;
     }
-    #status-bar {
-        height: 1;
-        padding: 0 2;
-        background: $surface;
-        color: $success;
-    }
     """
 
     BINDINGS = [
@@ -412,7 +406,6 @@ class IdeogramApp(App):
                 yield Vertical(id="fields-container")
                 with Horizontal(id="action-bar"):
                     yield Button("Run", id="run-btn", variant="success")
-        yield Static(f"Loaded {CONFIG_PATH.name} (edits save live to disk)", id="status-bar")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -429,9 +422,8 @@ class IdeogramApp(App):
         return SECTIONS[0]
 
     def _set_status(self, msg: str, error: bool = False) -> None:
-        bar = self.query_one("#status-bar", Static)
-        bar.update(msg)
-        bar.styles.color = "red" if error else "green"
+        if error:
+            self.notify(msg, severity="error")
 
     def _load_section(self, sid: str) -> None:
         self._loading_form = True
