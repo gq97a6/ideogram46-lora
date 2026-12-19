@@ -26,7 +26,24 @@ cp .env.example .env
 ./cli.sh
 ```
 
-`./cli.sh` opens an arrow-key terminal UI (`Textual`) backed by a single gitignored `config.json` (auto-created from `config.example.json`). Navigate tools and form fields with `↑`/`↓` or `Tab`, edit any field inline, and press `Ctrl+R` (or click **Run**) to execute (`Ctrl+C` to exit).
+`./cli.sh` opens an arrow-key terminal UI (`Textual`) backed by a single gitignored `config.json` (auto-created from `config.example.json`).
+
+## Interactive CLI (`./cli.sh`)
+
+**Controls:** `↑`/`↓` to navigate sidebar or form fields • `Enter` to enter a form • type directly to edit (saved live to `config.json`) • `Esc` to return to sidebar • `Ctrl+R` (or **Run**) to execute in your terminal • `Ctrl+C` to quit.
+
+| Tab | What it's for | How it works |
+| :--- | :--- | :--- |
+| **Train LoRA** | Train an Ideogram 4.6 LoRA in native `bf16` | Prefills all paths and training params from `config.json` and runs `scripts/train.sh`. |
+| **Auto-Caption** | Generate captions when images have no `.txt` files | Sends each image to a local OpenAI-compatible Vision LLM (e.g. LM Studio at `http://localhost:1234/v1`), writes resumable `.txt` files (Ideogram JSON or plain text), and optionally runs `make_metadata.py`. |
+| **Build metadata.jsonl** | Prepare a folder with `.txt` captions for training | Converts image + `.txt` pairs into Hugging Face `metadata.jsonl` and moves `.txt` files into `.txt_backup/` so `datasets` loads the folder as `imagefolder`. |
+| **Export to ComfyUI** | Make trained checkpoints usable in ComfyUI | Batch-converts all `checkpoint-N` and final LoRAs from Diffusers keys to ComfyUI's fused-QKV format as `<prefix>-<step>.safetensors` in your ComfyUI `models/loras/` folder. |
+| **Bucket ComfyUI PNGs** | Organize & compare ComfyUI test outputs | Reads embedded ComfyUI PNG metadata (no pixel inspection) and copies/moves/symlinks images into nested folders by 1–4 params (`lora,strength,steps,seed`, etc.), with an optional labeled 2-param `grid.png`. |
+| **ComfyUI Matrix** | Sweep checkpoints, strengths, seeds & prompts automatically | Takes an exported ComfyUI API workflow (`File → Export (API)`), auto-detects the LoRA, seed, and prompt nodes, and queues every `loras × strengths × seeds × prompts` combination to ComfyUI's `/prompt` API (supports **Dry run**). |
+| **Test Inference** | Quick standalone test outside ComfyUI | Runs `scripts/infer.sh` with CPU offloading to generate a test PNG from any checkpoint or final LoRA. |
+| **All Settings** | Edit all project paths and defaults in one place | Scrollable form for every key in `config.json`. |
+| **Run Setup** | Install or rebuild the environment | Executes `./setup.sh` (`.venv`, PyTorch ROCm 7.1, patched `diffusers`, `textual`). |
+| **Troubleshooting** | Quick reference inside the terminal | Scrollable Q&A covering distillation/training adapter, ComfyUI key format, checkpoint selection, target modules, and ROCm 7.1 guardrails. |
 
 ## Direct Script Usage (Non-Interactive)
 
