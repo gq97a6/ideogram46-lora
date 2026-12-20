@@ -33,10 +33,16 @@ CHECKPOINTING_STEPS="${CHECKPOINTING_STEPS:-250}"
 RANK="${RANK:-16}"
 LR="${LR:-1e-4}"
 LORA_LAYERS="${LORA_LAYERS:-to_q,to_k,to_v,to_out.0}"
+RESUME_FROM_CHECKPOINT="${RESUME_FROM_CHECKPOINT:-}"
 
 ADAPTER_FLAGS=()
 if [ -n "${TRAINING_ADAPTER}" ]; then
     ADAPTER_FLAGS=(--training_adapter_path="${TRAINING_ADAPTER}")
+fi
+
+RESUME_FLAGS=()
+if [ -n "${RESUME_FROM_CHECKPOINT}" ]; then
+    RESUME_FLAGS=(--resume_from_checkpoint="${RESUME_FROM_CHECKPOINT}")
 fi
 
 exec accelerate launch \
@@ -46,6 +52,7 @@ exec accelerate launch \
   "${DIR}/diffusers/examples/dreambooth/train_dreambooth_lora_ideogram4_6.py" \
   --pretrained_model_name_or_path="${MODEL_NAME}" \
   ${ADAPTER_FLAGS[@]+"${ADAPTER_FLAGS[@]}"} \
+  ${RESUME_FLAGS[@]+"${RESUME_FLAGS[@]}"} \
   --dataset_name="${DATA_DIR}" \
   --caption_column=text \
   --instance_prompt="${INSTANCE_PROMPT}" \

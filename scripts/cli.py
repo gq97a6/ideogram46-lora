@@ -55,6 +55,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "lr": "1e-4",
     "lora_layers": "to_q,to_k,to_v,to_out.0",
     "training_adapter": "ostris/ideogram_4_training_adapter/ideogram46_training_adapter_v1.safetensors",
+    "resume_from_checkpoint": "",
     "vlm_url": "http://localhost:1234/v1",
     "vlm_model": "",
     "vlm_format": "json",
@@ -110,6 +111,11 @@ FIELD_META: dict[str, tuple[str, str, str]] = {
         "str",
         "De-distillation adapter (recommended for 1e-4); leave empty to disable",
     ),
+    "resume_from_checkpoint": (
+        "Resume checkpoint",
+        "str",
+        "Empty = start from 0 | 'latest' or 'checkpoint-1000' to continue an existing run",
+    ),
     "vlm_url": ("VLM API URL", "str", "OpenAI-compatible endpoint (LM Studio: http://localhost:1234/v1)"),
     "vlm_model": ("VLM model ID", "str", "Empty = auto-detect first loaded model from /v1/models"),
     "vlm_format": ("Caption format", "str", "'json' (Ideogram 4.6 schema) or 'text'"),
@@ -162,6 +168,7 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
             "lr",
             "lora_layers",
             "training_adapter",
+            "resume_from_checkpoint",
         ],
     ),
     (
@@ -359,6 +366,8 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
             "LORA_LAYERS": str(cfg["lora_layers"]),
             "TRAINING_ADAPTER": str(cfg["training_adapter"]),
         }
+        if str(cfg.get("resume_from_checkpoint", "")).strip():
+            env["RESUME_FROM_CHECKPOINT"] = str(cfg["resume_from_checkpoint"]).strip()
         if cfg.get("model_name"):
             env["MODEL_NAME"] = str(cfg["model_name"])
         return [str(SCRIPTS / "train.sh")], env
