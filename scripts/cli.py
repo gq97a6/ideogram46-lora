@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 CONFIG_PATH = ROOT / "config.json"
 EXAMPLE_CONFIG_PATH = ROOT / "config.example.json"
+ENV_PATH = ROOT / ".env"
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "project_name": "sks-dog",
@@ -91,6 +92,11 @@ FIELD_META: dict[str, tuple[str, str, str]] = {
     "dataset_dir": ("Dataset folder", "str", "Folder with images (+ .txt or metadata.jsonl)"),
     "output_dir": ("Output folder", "str", "Where checkpoints and final LoRA are saved"),
     "model_name": ("Base model", "str", "Empty = ./local_model if present, else ideogram-ai/Ideogram-4.6-dev"),
+    "hf_token": (
+        "HF Token (.env)",
+        "secret",
+        "Hugging Face token for gated ideogram-ai/Ideogram-4.6-dev (saved to .env, never config.json)",
+    ),
     "comfy_loras_dir": ("ComfyUI LoRAs dir", "str", "Destination models/loras folder for ComfyUI export"),
     "export_prefix": ("Export prefix", "str", "Filename prefix (e.g. 'dogs' -> dogs-250.safetensors)"),
     "instance_prompt": ("Instance prompt", "str", "Fallback prompt passed to trainer"),
@@ -159,6 +165,7 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
             "dataset_dir",
             "output_dir",
             "model_name",
+            "hf_token",
             "instance_prompt",
             "resolution",
             "max_sequence_length",
@@ -191,7 +198,7 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
         "metadata",
         "Build metadata.jsonl",
         "Build metadata.jsonl",
-        ["dataset_dir", "trigger_word", "instance_prompt"],
+        ["dataset_dir", "instance_prompt"],
     ),
     (
         "export",
@@ -233,6 +240,7 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
             "infer_guidance",
             "infer_output",
             "model_name",
+            "hf_token",
         ],
     ),
     (
@@ -267,7 +275,7 @@ TROUBLESHOOTING_QA: list[tuple[str, str]] = [
         "LoRA has zero effect in ComfyUI (even at high strength)",
         "Diffusers saves transformer.layers.N.attention.{to_q,to_k,to_v,to_out.0}, while ComfyUI expects "
         "diffusion_model.layers.N.attention.{qkv,o} (fused QKV). Always run Export to ComfyUI "
-        "(./export_to_comfy.sh) first, then use strength_model=1.0 and strength_clip=0.0 "
+        "(./scripts/export_to_comfy.sh) first, then use strength_model=1.0 and strength_clip=0.0 "
         "(or LoraLoaderModelOnly).",
     ),
     (
@@ -319,6 +327,14 @@ TROUBLESHOOTING_QA: list[tuple[str, str]] = [
         "~/.cache/huggingface/hub/ and reuse the cache on every subsequent run.",
     ),
     (
+        "401 Unauthorized or AttributeError: 'NoneType' object has no attribute 'requires_grad_'",
+        "ideogram-ai/Ideogram-4.6-dev is a gated Hugging Face repository. Without a valid HF_TOKEN "
+        "(or if the license wasn't accepted on Hugging Face), text_encoder fails with 401 and stays None.\n"
+        "• Accept the license at https://huggingface.co/ideogram-ai/Ideogram-4.6-dev\n"
+        "• Create a read token at https://huggingface.co/settings/tokens and paste it into the "
+        "'HF Token (.env)' field in Train LoRA / All Settings (or set HF_TOKEN=hf_... in .env).",
+    ),
+    (
         "ROCm 7.1 GPU memory fault (Page not present) or 24 GB OOM",
         "• Never set PYTORCH_HIP_ALLOC_CONF=expandable_segments:True on ROCm 7.1 — it triggers KFD "
         "page faults during CPU<->GPU offloading (train.sh and infer.sh unset it automatically).\n"
@@ -326,6 +342,72 @@ TROUBLESHOOTING_QA: list[tuple[str, str]] = [
         "transformer offloads to CPU while Qwen3-VL caches text embeddings.",
     ),
 ]
+
+
+def load_hf_token() -> str:
+    if not ENV_PATH.is_file():
+        return ""
+    try:
+        for raw_line in ENV_PATH.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[7:].strip()
+            if line.startswith("HF_TOKEN="):
+                val = line.split("=", 1)[1].strip()
+                if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                    val = val[1:-1]
+                return val.strip()
+    except Exception:
+        pass
+    return ""
+
+
+def save_hf_token(token: str) -> None:
+    token = token.strip()
+    lines: list[str] = []
+    if ENV_PATH.is_file():
+        try:
+            lines = ENV_PATH.read_text(encoding="utf-8").splitlines()
+        except Exception:
+            lines = []
+    filtered = [
+        line
+        for line in lines
+        if not line.strip().removeprefix("export ").strip().startswith("HF_TOKEN=")
+    ]
+    if token:
+        filtered.append(f"HF_TOKEN={token}")
+    tmp = ENV_PATH.with_suffix(".env.tmp")
+    tmp.write_text("\n".join(filtered) + ("\n" if filtered else ""), encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, ENV_PATH)
+
+
+def has_hf_auth() -> bool:
+    if load_hf_token():
+        return True
+    if os.environ.get("HF_TOKEN", "").strip() or os.environ.get("HUGGING_FACE_HUB_TOKEN", "").strip():
+        return True
+    hf_home = Path(os.environ.get("HF_HOME", str(Path.home() / ".cache" / "huggingface")))
+    token_file = hf_home / "token"
+    try:
+        return token_file.is_file() and bool(token_file.read_text(encoding="utf-8").strip())
+    except Exception:
+        return False
+
+
+def needs_hf_auth(cfg: dict[str, Any]) -> bool:
+    if os.environ.get("HF_HUB_OFFLINE", "0") == "1":
+        return False
+    model_name = str(cfg.get("model_name", "")).strip()
+    if model_name:
+        p = Path(model_name).expanduser()
+        if not p.is_absolute():
+            p = ROOT / p
+        return not p.is_dir()
+    return not (ROOT / "local_model").is_dir()
 
 
 def load_config() -> dict[str, Any]:
@@ -342,12 +424,14 @@ def load_config() -> dict[str, Any]:
             pass
     else:
         save_config(base)
+    base.pop("hf_token", None)
     return base
 
 
 def save_config(cfg: dict[str, Any]) -> None:
+    clean = {k: v for k, v in cfg.items() if k != "hf_token"}
     tmp = CONFIG_PATH.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(clean, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(tmp, CONFIG_PATH)
 
 
@@ -405,11 +489,12 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
     if section_id == "export":
         if not str(cfg.get("comfy_loras_dir", "")).strip():
             return None
+        prefix = str(cfg.get("export_prefix", "")).strip() or str(cfg.get("project_name", "")).strip() or "lora"
         return [
             str(SCRIPTS / "export_to_comfy.sh"),
             str(cfg["output_dir"]),
             str(cfg["comfy_loras_dir"]),
-            str(cfg["export_prefix"]),
+            prefix,
         ], None
 
     if section_id == "bucket":
@@ -665,7 +750,7 @@ class IdeogramApp(App):
         else:
             for key in keys:
                 label, typ, hint = FIELD_META[key]
-                val = self.cfg.get(key, "")
+                val = load_hf_token() if key == "hf_token" else self.cfg.get(key, "")
                 if typ == "bool":
                     block = Vertical(
                         Horizontal(
@@ -680,7 +765,11 @@ class IdeogramApp(App):
                     block = Vertical(
                         Label(label, classes="field-label"),
                         Label(hint, classes="field-hint"),
-                        Input(value="" if val is None else str(val), id=f"field-{key}"),
+                        Input(
+                            value="" if val is None else str(val),
+                            password=(typ == "secret"),
+                            id=f"field-{key}",
+                        ),
                         classes="field-block",
                     )
                 container.mount(block)
@@ -724,6 +813,10 @@ class IdeogramApp(App):
         key = event.input.id[6:]
         _, typ, _ = FIELD_META[key]
         raw = event.value
+        if key == "hf_token":
+            save_hf_token(raw)
+            self._set_status("Saved HF_TOKEN -> .env")
+            return
         try:
             if typ == "int":
                 if raw.strip() == "":
@@ -779,6 +872,18 @@ class IdeogramApp(App):
             self.screen.focus_previous()
 
     def action_run_current(self) -> None:
+        if self.current_section in ("train", "infer") and needs_hf_auth(self.cfg) and not has_hf_auth():
+            self._set_status(
+                "Missing HF Token (.env) for gated ideogram-ai/Ideogram-4.6-dev. "
+                "Paste your hf_... token above (or add ./local_model).",
+                error=True,
+            )
+            try:
+                self.query_one("#field-hf_token", Input).focus()
+            except Exception:
+                pass
+            return
+
         built = build_command(self.current_section, self.cfg)
         if built is None:
             if self.current_section == "export":

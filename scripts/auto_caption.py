@@ -225,7 +225,8 @@ def main() -> int:
 
     if args.make_metadata and failed == 0:
         maker = Path(__file__).resolve().parent / "make_metadata.py"
-        subprocess.run([sys.executable, str(maker), str(dataset_dir), "--strict"], check=True)
+        res = subprocess.run([sys.executable, str(maker), str(dataset_dir), "--strict"])
+        return res.returncode
 
     return 0 if failed == 0 else 1
 

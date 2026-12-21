@@ -9,6 +9,7 @@ python infer_lora.py --lora my-lora/ema --prompt "<your caption>" --width 1024 -
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import torch
 from diffusers import Ideogram46Pipeline
@@ -68,8 +69,10 @@ def main() -> None:
     snapback=False,
     generator=torch.Generator("cuda").manual_seed(args.seed),
   ).images[0]
-  image.save(args.output)
-  print(f"wrote {args.output}")
+  out_path = Path(args.output)
+  out_path.parent.mkdir(parents=True, exist_ok=True)
+  image.save(out_path)
+  print(f"wrote {out_path}")
 
 
 if __name__ == "__main__":

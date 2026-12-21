@@ -45,7 +45,21 @@ def convert(in_path: Path, out_path: Path) -> None:
         new_k = new_k.replace(".attention.to_out.0.", ".attention.o.")
         out[new_k] = v.contiguous()
 
+    expected_qkv = (
+        "to_q.lora_A.weight",
+        "to_k.lora_A.weight",
+        "to_v.lora_A.weight",
+        "to_q.lora_B.weight",
+        "to_k.lora_B.weight",
+        "to_v.lora_B.weight",
+    )
     for layer_attn, parts in sorted(qkv_groups.items()):
+        missing = [k for k in expected_qkv if k not in parts]
+        if missing:
+            raise ValueError(
+                f"Incomplete QKV LoRA tensors in '{layer_attn}': missing {missing}. "
+                "ComfyUI fused-QKV conversion requires all three of to_q, to_k, and to_v."
+            )
         aq, ak, av = parts["to_q.lora_A.weight"], parts["to_k.lora_A.weight"], parts["to_v.lora_A.weight"]
         bq, bk, bv = parts["to_q.lora_B.weight"], parts["to_k.lora_B.weight"], parts["to_v.lora_B.weight"]
 

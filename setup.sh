@@ -46,4 +46,40 @@ ROCR_VISIBLE_DEVICES="${ROCR_VISIBLE_DEVICES:-0}" HIP_VISIBLE_DEVICES="${HIP_VIS
     "${DIR}/.venv/bin/python" -c \
     "import torch, diffusers; assert torch.version.hip; assert torch.cuda.is_available(); print('OK:', torch.__version__, '| HIP', torch.version.hip, '|', torch.cuda.get_device_name(0))"
 
-echo "Setup complete. Copy .env.example to .env (add HF_TOKEN), then run ./train.sh"
+# 4. Ensure Hugging Face token is configured for gated ideogram-ai/Ideogram-4.6-dev
+HF_TOKEN_FILE="${HF_HOME:-${HOME}/.cache/huggingface}/token"
+HAS_HF_TOKEN=0
+if [ -d "${DIR}/local_model" ] || [ -n "${HF_TOKEN:-}" ] || [ -n "${HUGGING_FACE_HUB_TOKEN:-}" ] || [ -s "${HF_TOKEN_FILE}" ]; then
+    HAS_HF_TOKEN=1
+elif [ -f "${DIR}/.env" ] && grep -Eq '^[[:space:]]*(export[[:space:]]+)?HF_TOKEN=["'\'']?[^[:space:]"'\''#]+' "${DIR}/.env"; then
+    HAS_HF_TOKEN=1
+fi
+
+if [ "${HAS_HF_TOKEN}" -eq 0 ]; then
+    echo ""
+    echo "ideogram-ai/Ideogram-4.6-dev is a gated Hugging Face model."
+    echo "  1. Accept the license: https://huggingface.co/ideogram-ai/Ideogram-4.6-dev"
+    echo "  2. Create a read token: https://huggingface.co/settings/tokens"
+    if [ -t 0 ]; then
+        read -r -s -p "Paste your HF_TOKEN (hf_...) or press Enter to skip: " INPUT_HF_TOKEN
+        echo ""
+        if [ -n "${INPUT_HF_TOKEN}" ]; then
+            if [ -f "${DIR}/.env" ]; then
+                grep -vE '^[[:space:]]*(export[[:space:]]+)?HF_TOKEN=' "${DIR}/.env" > "${DIR}/.env.tmp" || true
+                printf 'HF_TOKEN=%s\n' "${INPUT_HF_TOKEN}" >> "${DIR}/.env.tmp"
+                mv "${DIR}/.env.tmp" "${DIR}/.env"
+            else
+                printf 'HF_TOKEN=%s\n' "${INPUT_HF_TOKEN}" > "${DIR}/.env"
+            fi
+            chmod 600 "${DIR}/.env"
+            echo "Saved HF_TOKEN to ${DIR}/.env"
+        else
+            echo "Skipped. Set HF_TOKEN in .env or in the 'HF Token (.env)' field inside ./cli.sh before training."
+        fi
+    else
+        echo "Set HF_TOKEN in ${DIR}/.env (cp .env.example .env) or inside ./cli.sh before training."
+    fi
+fi
+
+echo ""
+echo "Setup complete. Run ./cli.sh to launch the interactive TUI."

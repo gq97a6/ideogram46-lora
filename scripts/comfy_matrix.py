@@ -106,15 +106,18 @@ def main() -> int:
         print(f"Error: workflow file not found: {wf_path}", file=sys.stderr)
         return 1
 
-    base_wf = json.loads(wf_path.read_text(encoding="utf-8"))
-    if not isinstance(base_wf, dict):
-        print("Error: invalid ComfyUI API workflow JSON (use File -> Export (API)).", file=sys.stderr)
-        return 1
+    try:
+        base_wf = json.loads(wf_path.read_text(encoding="utf-8"))
+        if not isinstance(base_wf, dict):
+            raise ValueError("invalid ComfyUI API workflow JSON (use File -> Export (API)).")
 
-    prompts = parse_prompts(args.prompts, args.prompts_file)
-    seeds = [int(s) for s in parse_csv(args.seeds)] if args.seeds.strip() else []
-    strengths = [float(s) for s in parse_csv(args.strengths)] if args.strengths.strip() else []
-    loras = parse_csv(args.loras) if args.loras.strip() else []
+        prompts = parse_prompts(args.prompts, args.prompts_file)
+        seeds = [int(s) for s in parse_csv(args.seeds)] if args.seeds.strip() else []
+        strengths = [float(s) for s in parse_csv(args.strengths)] if args.strengths.strip() else []
+        loras = parse_csv(args.loras) if args.loras.strip() else []
+    except (ValueError, json.JSONDecodeError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
 
     prompt_target = None
     seed_target = None
