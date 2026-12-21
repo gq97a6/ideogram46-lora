@@ -12,4 +12,5 @@ tmp*.sh
 !examples/**/*.jpeg
 !examples/**/*.jpg
 !examples/**/*.png
+!assets/**/*.png
 .DS_Store

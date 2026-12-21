@@ -4,6 +4,8 @@ Minimal, reproducible **Ideogram 4.6 dev** LoRA training, ComfyUI export, and ev
 
 Uses the official Hugging Face `diffusers` DreamBooth LoRA trainer (`train_dreambooth_lora_ideogram4_6.py`) and `infer_lora.py` from `ideogram-oss/ideogram4.6`, with no Docker, Web UI, or custom NVIDIA-only kernels.
 
+![ideogram46-lora interactive TUI](assets/screenshot.png)
+
 ## Requirements
 
 - **OS:** Linux (tested on Arch Linux) with mainline `amdgpu`/`kfd` kernel driver (`/dev/kfd` and `/dev/dri` accessible via `video`/`render` groups)
