@@ -49,7 +49,7 @@ ROCR_VISIBLE_DEVICES="${ROCR_VISIBLE_DEVICES:-0}" HIP_VISIBLE_DEVICES="${HIP_VIS
 # 4. Ensure Hugging Face token is configured for gated ideogram-ai/Ideogram-4.6-dev
 HF_TOKEN_FILE="${HF_HOME:-${HOME}/.cache/huggingface}/token"
 HAS_HF_TOKEN=0
-if [ -d "${DIR}/local_model" ] || [ -n "${HF_TOKEN:-}" ] || [ -n "${HUGGING_FACE_HUB_TOKEN:-}" ] || [ -s "${HF_TOKEN_FILE}" ]; then
+if [ -n "${HF_TOKEN:-}" ] || [ -n "${HUGGING_FACE_HUB_TOKEN:-}" ] || [ -s "${HF_TOKEN_FILE}" ]; then
     HAS_HF_TOKEN=1
 elif [ -f "${DIR}/.env" ] && grep -Eq '^[[:space:]]*(export[[:space:]]+)?HF_TOKEN=["'\'']?[^[:space:]"'\''#]+' "${DIR}/.env"; then
     HAS_HF_TOKEN=1

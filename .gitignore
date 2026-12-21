@@ -2,7 +2,6 @@
 config.json
 .venv/
 diffusers/
-local_model/
 output/
 __pycache__/
 *.pyc

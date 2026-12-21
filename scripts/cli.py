@@ -43,7 +43,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "project_name": "sks-dog",
     "dataset_dir": "./examples/sks-dog",
     "output_dir": "./output/sks-dog",
-    "model_name": "",
+    "hf_home": "",
     "comfy_loras_dir": "",
     "export_prefix": "sks-dog",
     "instance_prompt": "a photo of sks_dog",
@@ -91,7 +91,7 @@ FIELD_META: dict[str, tuple[str, str, str]] = {
     "project_name": ("Project name", "str", "Logical name for this LoRA project"),
     "dataset_dir": ("Dataset folder", "str", "Folder with images (+ .txt or metadata.jsonl)"),
     "output_dir": ("Output folder", "str", "Where checkpoints and final LoRA are saved"),
-    "model_name": ("Base model", "str", "Empty = ./local_model if present, else ideogram-ai/Ideogram-4.6-dev"),
+    "hf_home": ("HF Home", "str", "Hugging Face cache directory (HF_HOME); empty = ~/.cache/huggingface"),
     "hf_token": (
         "HF Token (.env)",
         "secret",
@@ -164,7 +164,7 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
             "project_name",
             "dataset_dir",
             "output_dir",
-            "model_name",
+            "hf_home",
             "hf_token",
             "instance_prompt",
             "resolution",
@@ -239,7 +239,7 @@ SECTIONS: list[tuple[str, str, str, list[str]]] = [
             "infer_steps",
             "infer_guidance",
             "infer_output",
-            "model_name",
+            "hf_home",
             "hf_token",
         ],
     ),
@@ -321,10 +321,10 @@ TROUBLESHOOTING_QA: list[tuple[str, str]] = [
         "attention + w1,w2,w3, LR 5e-5..1e-4). On ~20 images, cap around 600-800 steps to avoid overfitting.",
     ),
     (
-        "How does local_model/ work? Does it re-download from Hugging Face?",
-        "If ./local_model exists, train.sh and infer.sh load directly from it (zero downloads). "
-        "Otherwise they load ideogram-ai/Ideogram-4.6-dev from Hugging Face once into "
-        "~/.cache/huggingface/hub/ and reuse the cache on every subsequent run.",
+        "Where is the model stored? Does it re-download from Hugging Face?",
+        "train.sh and infer.sh pull ideogram-ai/Ideogram-4.6-dev once into "
+        "HF_HOME/hub/ (default ~/.cache/huggingface/hub/) and reuse the cache on every subsequent run. "
+        "Set 'HF Home' (HF_HOME) to change where Hugging Face stores models.",
     ),
     (
         "401 Unauthorized or AttributeError: 'NoneType' object has no attribute 'requires_grad_'",
@@ -385,29 +385,27 @@ def save_hf_token(token: str) -> None:
     os.replace(tmp, ENV_PATH)
 
 
-def has_hf_auth() -> bool:
+def resolve_hf_home(cfg: dict[str, Any] | None = None) -> Path:
+    configured = str((cfg or {}).get("hf_home", "")).strip()
+    if configured:
+        return Path(configured).expanduser()
+    return Path(os.environ.get("HF_HOME", str(Path.home() / ".cache" / "huggingface"))).expanduser()
+
+
+def has_hf_auth(cfg: dict[str, Any] | None = None) -> bool:
     if load_hf_token():
         return True
     if os.environ.get("HF_TOKEN", "").strip() or os.environ.get("HUGGING_FACE_HUB_TOKEN", "").strip():
         return True
-    hf_home = Path(os.environ.get("HF_HOME", str(Path.home() / ".cache" / "huggingface")))
-    token_file = hf_home / "token"
+    token_file = resolve_hf_home(cfg) / "token"
     try:
         return token_file.is_file() and bool(token_file.read_text(encoding="utf-8").strip())
     except Exception:
         return False
 
 
-def needs_hf_auth(cfg: dict[str, Any]) -> bool:
-    if os.environ.get("HF_HUB_OFFLINE", "0") == "1":
-        return False
-    model_name = str(cfg.get("model_name", "")).strip()
-    if model_name:
-        p = Path(model_name).expanduser()
-        if not p.is_absolute():
-            p = ROOT / p
-        return not p.is_dir()
-    return not (ROOT / "local_model").is_dir()
+def needs_hf_auth() -> bool:
+    return os.environ.get("HF_HUB_OFFLINE", "0") != "1"
 
 
 def load_config() -> dict[str, Any]:
@@ -452,8 +450,8 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
         }
         if str(cfg.get("resume_from_checkpoint", "")).strip():
             env["RESUME_FROM_CHECKPOINT"] = str(cfg["resume_from_checkpoint"]).strip()
-        if cfg.get("model_name"):
-            env["MODEL_NAME"] = str(cfg["model_name"])
+        if str(cfg.get("hf_home", "")).strip():
+            env["HF_HOME"] = str(Path(str(cfg["hf_home"]).strip()).expanduser())
         return [str(SCRIPTS / "train.sh")], env
 
     if section_id == "caption":
@@ -557,11 +555,14 @@ def build_command(section_id: str, cfg: dict[str, Any]) -> tuple[list[str], dict
             "--output",
             str(cfg["infer_output"]),
         ]
-        env = {"MODEL_NAME": str(cfg["model_name"])} if cfg.get("model_name") else None
+        hf_home = str(cfg.get("hf_home", "")).strip()
+        env = {"HF_HOME": str(Path(hf_home).expanduser())} if hf_home else None
         return cmd, env
 
     if section_id == "setup":
-        return [str(ROOT / "setup.sh")], None
+        hf_home = str(cfg.get("hf_home", "")).strip()
+        env = {"HF_HOME": str(Path(hf_home).expanduser())} if hf_home else None
+        return [str(ROOT / "setup.sh")], env
 
     return None
 
@@ -872,10 +873,10 @@ class IdeogramApp(App):
             self.screen.focus_previous()
 
     def action_run_current(self) -> None:
-        if self.current_section in ("train", "infer") and needs_hf_auth(self.cfg) and not has_hf_auth():
+        if self.current_section in ("train", "infer") and needs_hf_auth() and not has_hf_auth(self.cfg):
             self._set_status(
                 "Missing HF Token (.env) for gated ideogram-ai/Ideogram-4.6-dev. "
-                "Paste your hf_... token above (or add ./local_model).",
+                "Paste your hf_... token above.",
                 error=True,
             )
             try:

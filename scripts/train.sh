@@ -16,25 +16,18 @@ if [ -f "${DIR}/.env" ]; then
     set +a
 fi
 
-DEFAULT_MODEL="ideogram-ai/Ideogram-4.6-dev"
-if [ -d "${DIR}/local_model" ]; then
-    DEFAULT_MODEL="${DIR}/local_model"
-fi
-
-MODEL_NAME="${MODEL_NAME:-${DEFAULT_MODEL}}"
+MODEL_ID="ideogram-ai/Ideogram-4.6-dev"
 HF_TOKEN_FILE="${HF_HOME:-${HOME}/.cache/huggingface}/token"
-if [ ! -d "${MODEL_NAME}" ] && [ "${HF_HUB_OFFLINE:-0}" != "1" ]; then
+if [ "${HF_HUB_OFFLINE:-0}" != "1" ]; then
     if [ -z "${HF_TOKEN:-}" ] && [ -z "${HUGGING_FACE_HUB_TOKEN:-}" ] && [ ! -s "${HF_TOKEN_FILE}" ]; then
         cat >&2 <<EOF
-ERROR: Hugging Face token not found (required for gated repo '${MODEL_NAME}').
+ERROR: Hugging Face token not found (required for gated repo '${MODEL_ID}').
 
 To fix this:
   1. Accept the model license: https://huggingface.co/ideogram-ai/Ideogram-4.6-dev
   2. Create a read token:      https://huggingface.co/settings/tokens
   3. Set HF_TOKEN in ./cli.sh ("HF Token (.env)" field), add HF_TOKEN=hf_... to ${DIR}/.env,
      or run: ${DIR}/.venv/bin/hf auth login
-
-(Or place a local copy in ${DIR}/local_model or set MODEL_NAME=/path/to/local_model.)
 EOF
         exit 1
     fi
@@ -69,7 +62,7 @@ exec accelerate launch \
   --mixed_precision=bf16 \
   --dynamo_backend=no \
   "${DIR}/diffusers/examples/dreambooth/train_dreambooth_lora_ideogram4_6.py" \
-  --pretrained_model_name_or_path="${MODEL_NAME}" \
+  --pretrained_model_name_or_path="${MODEL_ID}" \
   ${ADAPTER_FLAGS[@]+"${ADAPTER_FLAGS[@]}"} \
   ${RESUME_FLAGS[@]+"${RESUME_FLAGS[@]}"} \
   --dataset_name="${DATA_DIR}" \

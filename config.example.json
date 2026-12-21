@@ -2,7 +2,7 @@
   "project_name": "sks-dog",
   "dataset_dir": "./examples/sks-dog",
   "output_dir": "./output/sks-dog",
-  "model_name": "",
+  "hf_home": "",
   "comfy_loras_dir": "",
   "export_prefix": "sks-dog",
   "instance_prompt": "a photo of sks_dog",

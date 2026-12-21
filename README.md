@@ -98,7 +98,7 @@ Defaults are tuned for `<2 s/it` in native `bf16` without hitting 24 GB VRAM all
 | `RANK` | `16` | Higher rank = more capacity, slightly more VRAM and larger `.safetensors`. | `8`–`16` for single subjects; `32`–`64` for broader concepts or heavy styles. |
 | `TRAINING_ADAPTER` | `ostris/.../ideogram46_training_adapter_v1.safetensors` | Negligible cost; temporarily reverses Ideogram 4.6's 12-step distillation during training (not saved into your LoRA). | Keep enabled at `LR=1e-4` to prevent CGI/watercolor artifacts. Set `TRAINING_ADAPTER=` only with a very low LR (`~1e-5`). |
 
-**Model loading (`MODEL_NAME` / `local_model/`):** `train.sh` and `infer.sh` load from `./local_model` if that directory exists, and otherwise pull `ideogram-ai/Ideogram-4.6-dev` once into `~/.cache/huggingface/hub/`. Override anytime with `MODEL_NAME=/path/or/repo`.
+**Model cache (`HF_HOME`):** `train.sh` and `infer.sh` pull `ideogram-ai/Ideogram-4.6-dev` once into `$HF_HOME/hub/` (default `~/.cache/huggingface/hub/`) and reuse the cache on subsequent runs. Set `HF Home` in `./cli.sh` (or `HF_HOME=/path` in `.env` / environment) to change where Hugging Face stores models.
 
 ## Project Structure
 
